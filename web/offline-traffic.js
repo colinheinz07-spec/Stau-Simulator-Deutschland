@@ -343,6 +343,7 @@ function createLegacyTrafficScenario(data){
       turnStock:Array(count).fill(null),
       voluntaryWaiting:Array(count).fill(null),
       turnWillingness:new Float64Array(count),
+      backlogWillingness:0,
       bypassStock:new Float64Array(count),
       // User-defined unrestricted motorway service, not a speed threshold.
        capacityPerLane:1800,
@@ -2252,7 +2253,7 @@ function createLegacyTrafficScenario(data){
     entryReachEpoch=-1;
     for(const edge of edges){
       edge.stock.fill(0);edge.entryStock.fill(0);edge.divertStock.fill(0);edge.bypassStock.fill(0);edge.routeStock.fill(null);edge.turnStock.fill(null);edge.voluntaryWaiting.fill(null);edge.turnWillingness.fill(0);
-      edge.backlog=0;edge.speed=edge.freeKmh;
+      edge.backlog=0;edge.backlogWillingness=0;edge.speed=edge.freeKmh;
       edge.cellFlowSpeeds.fill(edge.freeKmh);edge.brakeMemory.fill(0);edge.platoonProgress.fill(0);
       edge.cellSpeedMovement.fill(0);edge.cellSpeedExposure.fill(0);
       edge.branchSpeed.fill(edge.freeKmh);edge.branchMovement.fill(0);edge.branchExposure.fill(0);
@@ -2529,7 +2530,7 @@ function createLegacyTrafficScenario(data){
     if(!Number.isFinite(delayMin)||delayMin<VOLUNTARY_START_MIN)return 0;
     return Math.min(1,.20+(delayMin-45)/300);
   }
-  // Distance can strengthen an already eligible decision, never initiate it.
+  // Legacy diagnostic only. Never used to decide willingness.
   function lengthDiversionShare(metres){
     if(!Number.isFinite(metres)||metres<3000)return 0;
     const points=[[3000,.02],[5000,.07],[10000,.22],[20000,.45],[30000,.65]];
@@ -2539,10 +2540,13 @@ function createLegacyTrafficScenario(data){
     }
     return .65;
   }
-  // Long-distance navigation is a separate decision from a local AS exit.
-  // Four hours do NOT force every car off; with 10 hours of delay most
-  // through traffic prefers a genuinely available regional alternative.
+  // The same willingness curve applies to a verified motorway alternative.
   function wideDiversionShare(delay){return diversionShare(delay);}
+  // Of drivers who already declined at p, only the additional willing
+  // fraction can change their mind when the threshold rises to q.
+  function additionalDiversionShare(p,q){
+    return q>p&&p<1?clamp01((q-p)/(1-p)):0;
+  }
   const delayCache=new Map();
   let delayCacheMinute=-1;
   // Project excess travel time over physically consecutive same-direction OSM
@@ -2603,7 +2607,8 @@ function createLegacyTrafficScenario(data){
     if(entranceDelayCache.has(entrance.index))return entranceDelayCache.get(entrance.index);
     const arrivals=rampMainlineArrivals(entrance,(a,b)=>!blockedMovement(a,b));
     const result=arrivals.length?Math.min(...arrivals.map(a=>
-      localDiversionShare(a.road,a.metre,measuredDelayAhead(a.road,a.metre,Infinity),null))):0;
+      Math.max(unplannedExitShare(a.road,a.metre),
+        localDiversionShare(a.road,a.metre,measuredDelayAhead(a.road,a.metre,Infinity),null)))):0;
     entranceDelayCache.set(entrance.index,result);return result;
   }
   // Sum the delays over the actual directed journey toward a bottleneck.
@@ -3270,13 +3275,19 @@ function createLegacyTrafficScenario(data){
       current=edges[next[0].to];from=next[0].toM;
     }
   }
-  function firstLocalExit(road,offset){
+  function firstLocalExit(road,offset,exclude=new Set()){
     let found=null;
     routeForks(road,offset,(from,turn)=>{
       const end=localTerminal(edges[turn.to]);
-      if(end&&isUsableEscape(from,turn)){found={first:turn.to,terminal:end,road:from,metre:turn.fromM};return false;}
+      if(end&&!exclude.has(end.index)&&isUsableEscape(from,turn)){found={first:turn.to,terminal:end,road:from,metre:turn.fromM};return false;}
     });
     return found;
+  }
+  // Two OSM branches of the same physical exit are not two decisions.
+  function nextDistinctLocalExit(road,offset){
+    const here=new Set(road.links.filter(t=>Math.abs(t.fromM-offset)<.2)
+      .map(t=>localTerminal(edges[t.to])?.index).filter(x=>x!==undefined));
+    return firstLocalExit(road,offset+.06,here);
   }
   const clearExitMemo=new Map();let clearExitStamp="";
   // The delay beyond a later, still freely approachable AS is no reason
@@ -3457,7 +3468,7 @@ function createLegacyTrafficScenario(data){
     if(unplannedExitStamp!==stamp){unplannedExitMemo.clear();unplannedExitStamp=stamp;}
     const key=road.id+":"+Math.round(offset*100);
     if(unplannedExitMemo.has(key))return unplannedExitMemo.get(key);
-    const share=diversionShare(physicalApproachQueueDelay(road,offset,firstLocalExit(road,offset+.06)));
+    const share=diversionShare(physicalApproachQueueDelay(road,offset,nextDistinctLocalExit(road,offset)));
     unplannedExitMemo.set(key,share);return share;
   }
   function nextClosureDecisionDelay(road,offset){
@@ -3684,8 +3695,8 @@ function createLegacyTrafficScenario(data){
     // The real public-road exit remains usable even if no return is mapped.
     // A verified cross-motorway return with a positive route choice must
     // retain its destination cohort instead of disappearing at the boundary.
-    if(plan&&exitChoiceShare(edge,link,plan)>0)return 0;
     if(!localTerminal(edges[link.to])||!isUsableEscape(edge,link))return 0;
+    if(plan&&exitChoiceShare(edge,link,plan)>0)return 0;
     // A real local exit is not disabled merely because a mapped reentry
     // or an unrelated closure plan could not be selected. Count departures
     // as external trips when there is no usable planned return.
@@ -4381,10 +4392,12 @@ function createLegacyTrafficScenario(data){
       if(!returnRoads.length&&!edges[plan.reentry].externalDetourDestination)continue;
       const candidate=candidatesByDestination.get(plan.closureId)||{best:null,share:0};
       const observed=observedPlanDelay(arrival.road,arrival.metre,plan);
-      const willingness=localDiversionShare(arrival.road,arrival.metre,observed,plan);
+      const willingness=Math.max(localDiversionShare(arrival.road,arrival.metre,observed,plan),
+        ownCarriagewayShare(arrival.road,arrival.metre,plan));
       const entries=plan.entries.map(e=>({...e,durationS:estimatedOutsideSeconds(source,edges[e.reentry],true)}));
       const durationS=entries.reduce((n,e)=>n+e.weight*e.durationS,0);
-      if(willingness>0&&(plan.kind==="closure"||durationS/60+returnWaitMinutes(plan.reentry)+5<observed)){
+      if(willingness>0&&(plan.kind==="closure"||ownCarriagewayShare(arrival.road,arrival.metre,plan)>0||
+        durationS/60+returnWaitMinutes(plan.reentry)+5<observed)){
         const affected=plan.kind==="closure"?
           closureExposureAhead(arrival.road,arrival.metre,Infinity,plan.closureId):
           bottleneckExposureAhead(arrival.road,arrival.metre,plan.causeEdgeId);
@@ -4412,7 +4425,9 @@ function createLegacyTrafficScenario(data){
         const durationS=entries.reduce((n,e)=>n+e.weight*e.durationS,0);
         if(!best||durationS<best.durationS)best={...plan,entries,durationS};
       }
-      if(best)result={plan:best,fraction:entryShare};
+      // The entry is a public-road origin. Drivers choosing not to enter
+      // are accounted as external journeys even when no return is mapped.
+      result={plan:best,fraction:entryShare};
     }
     localSourceChoiceCache.set(source.index,result);return result;
   }
@@ -5246,7 +5261,7 @@ function createLegacyTrafficScenario(data){
           // Reconsider OLD waiting demand only when willingness increases.
           const willingness=motorway?.share??dynamic?.fraction??diversionIntent;
           const previous=edge.turnWillingness[k];
-          const increment=willingness>previous&&previous<1?(willingness-previous)/(1-previous):0;
+          const increment=additionalDiversionShare(previous,willingness);
           if(increment>0&&edge.kind==="mainline"){
             const donors=options.filter(o=>dynamic?
               o.to===dynamic.bad.to&&o.toCell===dynamic.bad.toCell:
@@ -5265,7 +5280,9 @@ function createLegacyTrafficScenario(data){
               }
             }
           }
-          edge.turnWillingness[k]=willingness;
+          // Do not re-screen the same waiting stock after a small downward
+          // fluctuation. Fresh arrivals still use the current (lower) quote.
+          edge.turnWillingness[k]=willingness>0?Math.max(previous,willingness):0;
           const committed=[...pending.values()].reduce((n,x)=>n+x,0);
           const fresh=Math.max(0,ordinaryStock-committed);
           for(const choice of choices)pending.set(choice.key,(pending.get(choice.key)||0)+fresh*choice.weight/sum);
@@ -5524,9 +5541,10 @@ function createLegacyTrafficScenario(data){
       // A source backlog is made of real waiting cars, too. Once every
       // driver chooses the bypass, don't quietly inject that old backlog
       // into the disturbed motorway behind the closed route choice.
-      const diverted=sourceDetour?
-        offered*sourceDetour.fraction+(sourceDetour.fraction===1?edge.backlog:
-          wide?edge.backlog*sourceDetour.fraction*Math.min(1,dt/60):0):0;
+      const willingness=sourceDetour?.fraction??0;
+      const diverted=sourceDetour?offered*willingness+
+        edge.backlog*additionalDiversionShare(edge.backlogWillingness,willingness):0;
+      edge.backlogWillingness=willingness>0?Math.max(edge.backlogWillingness,willingness):0;
       if(diverted>0){
         if(sourceDetour.plan)enqueueDetour(sourceDetour.plan,diverted,dt);
         else exited+=diverted; // outside the mapped motorway, no invented return
@@ -5543,6 +5561,7 @@ function createLegacyTrafficScenario(data){
       // do not classify them as Frankfurt-bound a second time at the AD.
       if(sourceDetour&&!wide)bypassDelta[j][0]+=admitted;
       edge.backlog=Math.max(0,available-admitted);
+      if(edge.backlog<1e-9)edge.backlogWillingness=0;
     }
     const alpha=1-Math.exp(-dt/120),speedAlpha=1-Math.exp(-dt/30);
     for(const {j,k,amounts} of routeChanges.values()){
@@ -5762,7 +5781,7 @@ function createLegacyTrafficScenario(data){
     sourceIds:()=>sources.map(x=>x.id),
     normalizedReversedWays:()=>[...reversedWays],
     migrateLegacyEvent,restoreEvent,
-    diversionShare,wideDiversionShare,lengthDiversionShare,
+    diversionShare,wideDiversionShare,lengthDiversionShare,additionalDiversionShare,
     routingQueueLength:(id,offsetM=0)=>byId.has(id)?routingQueueLength(byId.get(id),offsetM):0,
     queueAtExit:(id,offsetM=0)=>byId.has(id)&&queueAtExit(byId.get(id),offsetM),
     routingDelayAhead:(id,offsetM=0,maxDistance=50000)=>byId.has(id)?measuredDelayAhead(byId.get(id),offsetM,maxDistance):null,
