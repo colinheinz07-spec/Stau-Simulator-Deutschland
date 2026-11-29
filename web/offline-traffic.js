@@ -2023,7 +2023,7 @@ function createLegacyTrafficScenario(data){
         g.offsetM=(piece.fromM+piece.toM)/2;
       }
     }
-    return [...groups.values()].filter(g=>g.delayMin>=.5&&(g.lengthM>=350||
+    return [...groups.values()].filter(g=>g.delayMin>=.5&&(g.delayMin>=45||g.lengthM>=350||
       // Very short queues deserve a label only if the ramp is actually
       // handling substantial traffic. Tiny isolated OSM ramp fragments
       // with negligible flow must not become phantom congestion alerts.
@@ -3352,8 +3352,16 @@ function createLegacyTrafficScenario(data){
   // Two OSM branches of the same physical exit are not two decisions.
   function nextDistinctLocalExit(road,offset){
     const here=new Set(road.links.filter(t=>Math.abs(t.fromM-offset)<.2)
-      .map(t=>localTerminal(edges[t.to])?.index).filter(x=>x!==undefined));
-    return firstLocalExit(road,offset+.06,here);
+      .map(t=>localTerminal(edges[t.to])).filter(Boolean).map(t=>t.index));
+    const labels=new Set([...here].map(i=>junctionLabel(edges[i]).toLowerCase()));
+    let found=null;
+    routeForks(road,offset+.06,(from,turn)=>{
+      const end=localTerminal(edges[turn.to]);
+      if(end&&!here.has(end.index)&&!labels.has(junctionLabel(end).toLowerCase())&&isUsableEscape(from,turn)){
+        found={first:turn.to,terminal:end,road:from,metre:turn.fromM};return false;
+      }
+    });
+    return found;
   }
   const clearExitMemo=new Map();let clearExitStamp="";
   // The delay beyond a later, still freely approachable AS is no reason
@@ -3495,8 +3503,11 @@ function createLegacyTrafficScenario(data){
     const seen=new Set();
     while(current&&!seen.has(current.id)&&seen.size<1200){
       seen.add(current.id);
-      for(let k=Math.max(0,Math.floor(from/current.cellLength));k<current.n;k++){
-        const lo=Math.max(from,k*current.cellLength),hi=Math.min(current.lengthM,(k+1)*current.cellLength);
+      // Trapped stock behind a physical barrier is not an approaching queue.
+      const gate=blockedEffectSpans(current,activeEffects.get(current.id)||NO_EFFECTS)
+        .filter(x=>x.toM>from+.05).reduce((m,x)=>Math.min(m,Math.max(from,x.fromM)),current.lengthM);
+      for(let k=Math.max(0,Math.floor(from/current.cellLength));k<current.n&&k*current.cellLength<gate;k++){
+        const lo=Math.max(from,k*current.cellLength),hi=Math.min(gate,(k+1)*current.cellLength);
         if(hi<=lo+.001)continue;
         const boundary=current===later?.road?later.metre:Infinity;
         const pieces=boundary>lo+.001&&boundary<hi-.001?[[lo,boundary],[boundary,hi]]:[[lo,hi]];
@@ -3512,6 +3523,7 @@ function createLegacyTrafficScenario(data){
           if(best>=285)return best;
         }
       }
+      if(gate<current.lengthM-.05)break;
       if(current===later?.road)passedLater=true;
       if(passedLater&&!delay)break;
       const next=current.next.filter(t=>edges[t.to].kind==="mainline"&&
@@ -3753,7 +3765,8 @@ function createLegacyTrafficScenario(data){
     const earlyTurns=hasLaterExit?localTurns.filter(link=>closureExitEligible(edge,link.fromM,exitDetours.get(link.to))):[];
     const earlyShare=earlyTurns.length?Math.max(...earlyTurns.map(link=>exitChoiceShare(edge,link,exitDetours.get(link.to))))*closureShare:0;
     const closureDecision=signedApproach?Math.max(localShare,earlyShare):localShare>0?localShare:hasLaterExit?earlyShare:closureShare;
-    return {distance,currentAlternatives,localTurns,earlyTurns,localShare,earlyShare,closureShare,closureDecision};
+    const mandatory=!signedApproach&&!hasLaterExit&&closureShare>0&&currentAlternatives.length>0;
+    return {distance,currentAlternatives,localTurns,earlyTurns,localShare,earlyShare,closureShare,closureDecision,mandatory};
   }
   function directBoundaryChoice(edge,link,plan=exitDetours.get(link.to)){
     // A return on another motorway must not displace an actual severe
@@ -3852,7 +3865,7 @@ function createLegacyTrafficScenario(data){
     // actual downstream queue head (not the display-label midpoint). Do not
     // make a second phantom obstruction on a route already carrying an event.
     const eventEdges=new Set(events.flatMap(event=>[...event.spans,...(event.routeSpans||[])].map(span=>span.edgeId)));
-    const queues=jamGroups.filter(group=>eligibleQueueHeads().has(group)&&group.lengthM>=500&&
+    const queues=jamGroups.filter(group=>eligibleQueueHeads().has(group)&&
       group.endEdgeId&&!eventEdges.has(group.endEdgeId))
       .flatMap(group=>{
         const head=byId.get(group.endEdgeId),at=group.endOffsetM;
@@ -5173,7 +5186,7 @@ function createLegacyTrafficScenario(data){
         }else if(!dynamic&&edge.kind==="mainline"&&legalTurns.some(link=>
           edges[link.to].kind==="ramp"||
           edges[link.to].kind==="mainline"&&edges[link.to].ref!==edge.ref)){
-          const {distance,currentAlternatives,localTurns,earlyTurns,localShare,earlyShare,closureShare,closureDecision}=
+          const {distance,currentAlternatives,localTurns,earlyTurns,localShare,earlyShare,closureShare,closureDecision,mandatory}=
             closureForkDecision(edge,k,legalTurns,anyClosureActive);
           const jamTurns=currentAlternatives.filter(link=>{
             const plan=exitDetours.get(link.to);
@@ -5188,9 +5201,9 @@ function createLegacyTrafficScenario(data){
           const requestedShare=Math.max(localDelayShare,closureDecision,jamShare);
           // Mandatory closure decisions remain absolute. Only voluntary
           // selection is reduced for traffic screened at an earlier fork.
-          const share=closureDecision>=requestedShare&&closureDecision>0?requestedShare:
+          const share=mandatory?requestedShare:
             remainingDiversionShare(ordinaryStock,edge.screenedStock[k],requestedShare);
-          if(requestedShare>0&&closureDecision<requestedShare)screenThroughAt=requestedShare;
+          if(requestedShare>0&&!mandatory)screenThroughAt=requestedShare;
           const preferLocal=localDelayShare>0&&localDelayShare>=Math.max(closureDecision,jamShare);
           const preferJam=jamShare>closureDecision&&jamShare>0;
           if(share>0){
@@ -5204,7 +5217,7 @@ function createLegacyTrafficScenario(data){
           if(alternatives.length){
             hasLegalClosureDetour=Number.isFinite(distance);
             diversionIntent=share;
-            voluntaryLocalDecision=share<1&&(preferLocal||preferJam||earlyShare>0&&localShare===0);
+            voluntaryLocalDecision=!mandatory&&(preferLocal||preferJam||earlyShare>0&&localShare===0);
             for(const turn of alternatives){
               const terminal=localTerminal(edges[turn.to]);
               if(terminal)diversionDecisions.set(terminal.index,Math.max(diversionDecisions.get(terminal.index)||0,share));
@@ -5220,10 +5233,12 @@ function createLegacyTrafficScenario(data){
             // In a full closure every open exit/other motorway is eligible,
             // including a currently saturated turn. For merely long delays,
             // normal receiving-limited choices remain in play.
-            options=share===1?alternatives.map(link=>({...link})):
+            const sameRoadOnly=!mandatory&&preferLocal&&localDelayTurns.some(t=>unplannedExitShare(edge,t.fromM)>0);
+            const forceAll=share===1&&!sameRoadOnly;
+            options=forceAll?alternatives.map(link=>({...link})):
               options.concat(alternatives.filter(link=>
                 !options.some(o=>o.to===link.to&&o.toCell===link.toCell)).map(link=>({...link})));
-            if(strictSplit&&share<1){
+            if(strictSplit&&!forceAll){
               // Normal destination flow can advance only on the original
               // carriageway, even when the current off-ramp has no space.
               if(k<edge.n-1&&!crossesClosureGate&&!options.some(x=>x.to===j))
@@ -5232,26 +5247,30 @@ function createLegacyTrafficScenario(data){
                 if(!options.some(x=>x.to===link.to&&x.toCell===link.toCell))
                   options.push({...link});
             }
-            if(share===1){
+            if(forceAll){
               // No through movement is legal beyond this last usable exit.
               outsideWeight=0;
               for(const turn of options){turn.weight=Math.max(.001,turn.weight);turn.diversionEligible=true;}
             }else{
               // Shift the requested proportion of the actual non-exit
               // destination weights; never assume each fork has weight 20.
+              const affected=o=>!sameRoadOnly||edges[o.to].kind==="mainline"&&edges[o.to].ref===edge.ref;
               const nonExitWeight=options.reduce((n,o)=>n+
-                (alternateKey.has(o.to+":"+o.toCell)?0:o.weight),outsideWeight);
+                (alternateKey.has(o.to+":"+o.toCell)||!affected(o)?0:o.weight),outsideWeight);
               const multiplier=(rawExitWeight+nonExitWeight*share)/Math.max(.001,rawExitWeight);
               outsideWeight*=1-share;
               for(const opt of options){
                 const isExit=alternateKey.has(opt.to+":"+opt.toCell);
                 if(strictSplit&&!isExit)opt.protect=true;
-                opt.weight*=isExit?multiplier:1-share;
+                opt.weight*=isExit?multiplier:affected(opt)?1-share:1;
                 if(isExit){
                   opt.diversionEligible=true;
                   opt.diversionFraction=1-1/multiplier;
                 }
               }
+              // Zero-weight through movements must not retain old waiting
+              // commitments once the affected cohort reaches 100%.
+              options=options.filter(o=>o.weight>1e-9);
             }
           }
           }
