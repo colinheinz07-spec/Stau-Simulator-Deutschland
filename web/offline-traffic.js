@@ -1128,6 +1128,7 @@ function createLegacyTrafficScenario(data){
   // A roadworks interval may span dozens of OSM Ways. Selection must return
   // every individual record covering the tapped Way, not just its anchor.
   function eventsOnRoad(id){
+    id=rampAliases.get(id)??id;
     updateEffects();
     const derived=new Set((activeEffects.get(id)||NO_EFFECTS).flatMap(e=>[e.event.id,...(e.contributingClosureIds||[])]));
     return [...eventRecords.values()].filter(r=>r.spans.some(s=>s.edgeId===id)||derived.has(r.spec.id))
@@ -1428,7 +1429,7 @@ function createLegacyTrafficScenario(data){
       truncated:false};
   }
   function recommendedClosureLength(id,offsetM=0){
-    const road=byId.get(id);
+    const road=byId.get(rampAliases.get(id)??id);
     if(!road)return null;
     if(road.kind==="ramp"){
       const ramp=rampCorridor(road);
@@ -1761,7 +1762,7 @@ function createLegacyTrafficScenario(data){
   }
   function eventsOn(id){updateEffects();return activeEffects.get(id)||[];}
   function mode(id){
-    const effects=eventsOn(id);
+    const effects=eventsOn(rampAliases.get(id)??id);
     if(effects.some(x=>x.event.kind==="closure"))return "closure";
     return effects.at(-1)?.event.kind||"none";
   }
@@ -2226,8 +2227,9 @@ function createLegacyTrafficScenario(data){
     if(queueLocationCache.size>128)queueLocationCache.clear();
     queueLocationCache.set(key,info);return annotate(info);
   }
-  function visualBands(id){return byId.get(id)?.visualBands||[];}
+  function visualBands(id){return byId.get(rampAliases.get(id)??id)?.visualBands||[];}
   function closureBands(id){
+    id=rampAliases.get(id)??id;
     const effects=eventsOn(id);
     const edge=byId.get(id);
     return edge?blockedEffectSpans(edge,effects).map(x=>({fromM:x.fromM,toM:x.toM})):[];
@@ -5841,6 +5843,7 @@ function createLegacyTrafficScenario(data){
     return points;
   }
   function edgeActivity(id,offsetM=0){
+    id=rampAliases.get(id)??id;
     const edge=byId.get(id);
     if(!edge)return null;
     const count=edge.stock.reduce((sum,x)=>sum+x,0);
@@ -5883,8 +5886,8 @@ function createLegacyTrafficScenario(data){
       source:edge.source,sourcePeakVph:edge.referencePeakVph,
       sourceDirection:edge.directionKey,connections:edge.links.length};
   }
-  function speed(id){return byId.get(id)?.speed??null;}
-  function color(id){const edge=byId.get(id);return edge?colourForSpeed(edge.speed):"free";}
+  function speed(id){return byId.get(rampAliases.get(id)??id)?.speed??null;}
+  function color(id){const edge=byId.get(rampAliases.get(id)??id);return edge?colourForSpeed(edge.speed):"free";}
   return {advance,step,refresh:()=>{recomputeSpeeds();return totals();},reset,warmStart,setMode,setEvent,removeEvent,listEvents,eventsOnRoad,visualBands,closureBands,
     setSimulationStart,clockMs,eventStatus,setDemandPercent,totals,speed,color,mode,
     activeEvents,jamSummaries:()=>jamGroups,queueRoadInfo,sourceCount:()=>sources.length,edgeCount:()=>edges.length,
