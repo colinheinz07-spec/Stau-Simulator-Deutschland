@@ -41,3 +41,41 @@ test("200 percent demand: downstream exit starts first and spillback activates t
   assert.ok(s.edgeActivity("out").departedVph>0);
   assert.ok(s.edgeActivity("out2").departedVph>0);
 });
+
+test("unchanged willingness cannot repeatedly select the same waiting cohort",()=>{
+  const s=scenario("A3");
+  assert.equal(s.additionalDiversionShare(.25,.25),0);
+  assert.equal(s.additionalDiversionShare(.25,.20),0);
+  const extra=s.additionalDiversionShare(.25,.30);
+  assert.ok(Math.abs(.25+.75*extra-.30)<1e-9);
+  assert.equal(s.additionalDiversionShare(.25,1),1);
+});
+test("after reopening both exit decisions recover and vehicles remain conserved",()=>{
+  const s=scenario("A3");
+  s.setEvent({id:"x",kind:"accident",edgeId:"c",offsetM:3000,lengthM:100,
+    closedLanes:[0,1,2],speedKmh:0,shoulder:"normal",hasShoulder:false});
+  for(let i=0;i<30;i++)s.advance(12);
+  assert.ok(s.edgeActivity("out").diversionDemandFraction>0);
+  assert.ok(s.edgeActivity("out2").diversionDemandFraction>0);
+  s.removeEvent("x");s.setDemandPercent(25);
+  for(let i=0;i<120;i++){
+    s.advance(12);
+    assert.ok(Math.abs(s.totals().conservationResidual)<1e-6);
+  }
+  assert.equal(s.edgeActivity("out").diversionDemandFraction,0);
+  assert.equal(s.edgeActivity("out2").diversionDemandFraction,0);
+  assert.equal(s.jamSummaries().length,0);
+});
+test("real Heumar to Königsforst closure recognizes A59 and A560 in the Frankfurt direction",()=>{
+  const w={};
+  for(const file of ["traffic-reference","legacy-geometry","offline-traffic"])
+    new Function("window",readFileSync("web/"+file+".js","utf8"))(w);
+  const s=w.createLegacyTrafficScenario(w.STAU_LEGACY_GEOMETRY);
+  s.setSimulationStart(Date.parse("2026-11-28T14:00:00Z"));s.setDemandPercent(200);s.warmStart();
+  const e=s.setEvent({id:"heumar",edgeId:"A3-318531283",offsetM:150,kind:"closure",lengthM:100,
+    closedLanes:[0,1,2],speedKmh:0,shoulder:"normal",hasShoulder:false});
+  assert.ok(e.closureFrom.includes("Heumar")&&e.closureTo.includes("Königsforst"));
+  for(let i=0;i<12;i++)s.step(5,i===11);
+  assert.ok(s.validatedMotorwayBypasses("heumar").some(x=>x.motorways.join(",")==="A59,A560,A3"));
+  assert.ok(Math.abs(s.totals().conservationResidual)<1e-6);
+});
