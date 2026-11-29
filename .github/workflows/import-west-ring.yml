@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'scripts/import-west-ring.mjs'
+      - 'scripts/fetch-west-ring-geofabrik.sh'
       - 'tests/west-ring-import.test.mjs'
       - '.github/workflows/import-west-ring.yml'
 permissions:
@@ -15,7 +16,7 @@ concurrency:
 jobs:
   import:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
@@ -24,7 +25,12 @@ jobs:
         with:
           node-version: '22'
       - run: node --test tests/west-ring-import.test.mjs
-      - run: node scripts/import-west-ring.mjs
+      - name: Fetch actual motorway geometry without Overpass
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y osmium-tool
+          bash scripts/fetch-west-ring-geofabrik.sh /tmp/west-ring-osm.json
+      - run: node scripts/import-west-ring.mjs --snapshot=/tmp/west-ring-osm.json
       - name: Verify both directions in real simulator graph
         run: REQUIRE_WEST_RING=1 node --test tests/west-ring-import.test.mjs
       - name: Publish validated geometry
