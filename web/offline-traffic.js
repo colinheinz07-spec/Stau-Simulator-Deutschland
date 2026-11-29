@@ -1003,7 +1003,7 @@ function createLegacyTrafficScenario(data){
   const divertDelta=edges.map(edge=>new Float64Array(edge.n));
   const bypassDelta=edges.map(edge=>new Float64Array(edge.n));
   const entryDelta=edges.map(edge=>new Float64Array(edge.n));
-  const screenedChanges=new Map();
+  const screenedChanges=new Map(),screenedEdges=new Set();
   // These transfer requests are transient cell faces, not vehicle objects.
   // Reuse buckets and records every tick to avoid GC spikes on mobile.
   const requestBuckets=edges.map(edge=>Array.from({length:edge.n},()=>[]));
@@ -1923,6 +1923,7 @@ function createLegacyTrafficScenario(data){
       edge.visualBands=bands;
     }
     jamGroups=calculateJamGroups();
+    releaseRecoveredScreening();
     annotateRouteTotals();
   }
   // A report may show the cumulative loss only for an unambiguous onward
@@ -2242,6 +2243,7 @@ function createLegacyTrafficScenario(data){
     wideSourceOptions.clear();wideRoutesByEvent.clear();wideBookings.clear();wideAccounting.clear();
     wideDecisionCache.clear();wideDecisionStamp="";
     routeChanges.clear();routeAccounting.clear();routePaths.clear();routePathCosts.clear();motorwayAlternatives.clear();
+    screenedChanges.clear();screenedEdges.clear();
     delayCache.clear();delayCacheMinute=-1;directedDelayCache.clear();directedDelayStamp="";
     causeDelayCache.clear();causeDelayStamp="";
     exitChoiceCache.clear();exitChoiceStamp="";
@@ -2561,17 +2563,45 @@ function createLegacyTrafficScenario(data){
   }
   function screenedChange(j,k,p,n){
     if(!(p>0)||Math.abs(n)<1e-12)return;
+    // Bound the sparse inventory to 200 threshold bins per cell. The
+    // willingness curve itself remains exact; only mixed cohort history
+    // is rounded to the nearest 0.5 percentage point.
+    p=Math.round(p*200)/200;
+    if(p===0)return;
     const key=cellKey(j,k);
     let item=screenedChanges.get(key);
     if(!item){item={j,k,values:new Map()};screenedChanges.set(key,item);}
     item.values.set(p,(item.values.get(p)||0)+n);
   }
+  // End of a congestion episode: release the remembered decisions only
+  // for recovered directed corridors, not the entire map after one incident.
+  function releaseRecoveredScreening(){
+    if(!screenedEdges.size)return;
+    const totals=new Map(),affectedRefs=new Set();
+    for(const g of jamGroups){
+      const road=byId.get(g.edgeId);
+      if(!road||road.kind!=="mainline")continue;
+      const id=directedCorridorIds.get(road.index);
+      if(id===undefined)continue;
+      const total=(totals.get(id)||0)+g.routingDelayMin;
+      totals.set(id,total);
+      if(total>=VOLUNTARY_START_MIN)affectedRefs.add(road.ref);
+    }
+    for(const index of screenedEdges){
+      const road=edges[index];
+      if((road.kind==="mainline"?(totals.get(directedCorridorIds.get(index))||0)>=VOLUNTARY_START_MIN:affectedRefs.has(road.ref))&&
+        road.screenedStock.some(Boolean))continue;
+      road.screenedStock.fill(null);screenedEdges.delete(index);
+    }
+  }
   function moveScreened(from,k,to,cell,amount,q=0){
     const stock=from.stock[k],previous=from.screenedStock[k];
     if(!(stock>0)||!(amount>0)||(!previous&&!q))return;
     let fresh=stock;
-    const keep=to&&to.kind==="mainline"&&from.ref===to.ref&&
-      (from.kind==="ramp"||directedCorridorIds.get(from.index)===directedCorridorIds.get(to.index));
+    const keep=to&&from.ref===to.ref&&(
+      to.kind==="mainline"&&(from.kind==="ramp"||
+        directedCorridorIds.get(from.index)===directedCorridorIds.get(to.index))||
+      from.kind==="ramp"&&to.kind==="ramp"&&isLocalEntrance(from)&&isLocalEntrance(to));
     const survivors=[];
     if(previous)for(const [p,n] of previous){
       fresh-=n;
@@ -5628,6 +5658,7 @@ function createLegacyTrafficScenario(data){
       const sum=[...stored.values()].reduce((a,b)=>a+b,0);
       if(sum>stock&&sum>0)for(const [p,n] of stored)stored.set(p,n*stock/sum);
       edge.screenedStock[k]=stored.size&&stock>1e-8?stored:null;
+      if(edge.screenedStock[k])screenedEdges.add(j);
     }
     const alpha=1-Math.exp(-dt/120),speedAlpha=1-Math.exp(-dt/30);
     for(const {j,k,amounts} of routeChanges.values()){
@@ -5804,6 +5835,7 @@ function createLegacyTrafficScenario(data){
     return {reachable:reachable.has(id),vehicles:count,
       turnCommitments:[...turnCommitments].map(([targetEdgeId,vehicles])=>({targetEdgeId,vehicles})),
       voluntaryWaitingVehicles:edge.voluntaryWaiting.reduce((n,waiting)=>n+(waiting?[...waiting.values()].reduce((sum,c)=>sum+c.amount,0):0),0),
+      screenedVehicles:edge.screenedStock.reduce((n,m)=>n+(m?[...m.values()].reduce((a,b)=>a+b,0):0),0),
       localEntryVehiclesOnEdge:edge.entryStock.reduce((sum,x)=>sum+x,0),
       divertedVehiclesOnEdge:edge.divertStock.reduce((sum,x)=>sum+x,0),
       sectionVph:edge.cellThroughVph[at],sectionInflowVph:edge.cellIncomingVph[at],
