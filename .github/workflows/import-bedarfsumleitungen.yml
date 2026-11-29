@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'scripts/import_bedarfsumleitungen.py'
+      - 'scripts/import-bedarfsumleitungen.py'
       - 'scripts/repair_detour_geometry.py'
       - 'scripts/bedarfsumleitungen-evidence.json'
       - '.github/workflows/import-bedarfsumleitungen.yml'
@@ -18,7 +18,7 @@ concurrency:
 jobs:
   import:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
         with:
@@ -28,10 +28,16 @@ jobs:
           python-version: '3.12'
       - name: Validate importer and directed repair
         run: |
-          python -m py_compile scripts/import_bedarfsumleitungen.py scripts/repair_detour_geometry.py
+          python -m py_compile scripts/import-bedarfsumleitungen.py scripts/repair_detour_geometry.py
           python scripts/repair_detour_geometry.py
           python scripts/import-bedarfsumleitungen.py --self-test
-      - run: python scripts/import_bedarfsumleitungen.py
+      - name: Configure checkpoint publication
+        run: |
+          git config user.name "stau-detour-import[bot]"
+          git config user.email "stau-detour-import[bot]@users.noreply.github.com"
+      - run: python scripts/import-bedarfsumleitungen.py
+        env:
+          DETOUR_CHECKPOINT: "1"
       - name: Publish data atomically
         run: |
           git config user.name "stau-detour-import[bot]"
