@@ -343,6 +343,7 @@ function createLegacyTrafficScenario(data){
       turnStock:Array(count).fill(null),
       voluntaryWaiting:Array(count).fill(null),
       turnWillingness:new Float64Array(count),
+      screenedStock:Array(count).fill(null),
       backlogWillingness:0,
       bypassStock:new Float64Array(count),
       // User-defined unrestricted motorway service, not a speed threshold.
@@ -1002,6 +1003,7 @@ function createLegacyTrafficScenario(data){
   const divertDelta=edges.map(edge=>new Float64Array(edge.n));
   const bypassDelta=edges.map(edge=>new Float64Array(edge.n));
   const entryDelta=edges.map(edge=>new Float64Array(edge.n));
+  const screenedChanges=new Map();
   // These transfer requests are transient cell faces, not vehicle objects.
   // Reuse buckets and records every tick to avoid GC spikes on mobile.
   const requestBuckets=edges.map(edge=>Array.from({length:edge.n},()=>[]));
@@ -2252,7 +2254,7 @@ function createLegacyTrafficScenario(data){
     returnWaitCache.clear();returnWaitMinute=-1;
     entryReachEpoch=-1;
     for(const edge of edges){
-      edge.stock.fill(0);edge.entryStock.fill(0);edge.divertStock.fill(0);edge.bypassStock.fill(0);edge.routeStock.fill(null);edge.turnStock.fill(null);edge.voluntaryWaiting.fill(null);edge.turnWillingness.fill(0);
+      edge.stock.fill(0);edge.entryStock.fill(0);edge.divertStock.fill(0);edge.bypassStock.fill(0);edge.routeStock.fill(null);edge.turnStock.fill(null);edge.voluntaryWaiting.fill(null);edge.turnWillingness.fill(0);edge.screenedStock.fill(null);
       edge.backlog=0;edge.backlogWillingness=0;edge.speed=edge.freeKmh;
       edge.cellFlowSpeeds.fill(edge.freeKmh);edge.brakeMemory.fill(0);edge.platoonProgress.fill(0);
       edge.cellSpeedMovement.fill(0);edge.cellSpeedExposure.fill(0);
@@ -2546,6 +2548,40 @@ function createLegacyTrafficScenario(data){
   // fraction can change their mind when the threshold rises to q.
   function additionalDiversionShare(p,q){
     return q>p&&p<1?clamp01((q-p)/(1-p)):0;
+  }
+  // Sparse distributions of previously declined willingness thresholds.
+  // Unrecorded mass is fresh (p=0). A 25% decision followed by a 30%
+  // decision only selects 5/75 of the survivors, not another 30%.
+  function remainingDiversionShare(stock,screened,q){
+    if(!(stock>0)||q>=1)return q;
+    let result=stock*q;
+    if(screened)for(const [p,n] of screened)
+      result+=n*(additionalDiversionShare(p,q)-q);
+    return clamp01(result/stock);
+  }
+  function screenedChange(j,k,p,n){
+    if(!(p>0)||Math.abs(n)<1e-12)return;
+    const key=cellKey(j,k);
+    let item=screenedChanges.get(key);
+    if(!item){item={j,k,values:new Map()};screenedChanges.set(key,item);}
+    item.values.set(p,(item.values.get(p)||0)+n);
+  }
+  function moveScreened(from,k,to,cell,amount,q=0){
+    const stock=from.stock[k],previous=from.screenedStock[k];
+    if(!(stock>0)||!(amount>0)||(!previous&&!q))return;
+    let fresh=stock;
+    const keep=to&&to.kind==="mainline"&&from.ref===to.ref&&
+      (from.kind==="ramp"||directedCorridorIds.get(from.index)===directedCorridorIds.get(to.index));
+    const survivors=[];
+    if(previous)for(const [p,n] of previous){
+      fresh-=n;
+      screenedChange(from.index,k,p,-amount*n/stock);
+      if(keep)survivors.push([Math.max(p,q),n*(1-additionalDiversionShare(p,q))]);
+    }
+    if(keep&&fresh>0)survivors.push([q,fresh*(1-q)]);
+    if(!keep)return;
+    const total=survivors.reduce((n,x)=>n+x[1],0);
+    if(total>1e-9)for(const [p,n] of survivors)screenedChange(to.index,cell,p,amount*n/total);
   }
   const delayCache=new Map();
   let delayCacheMinute=-1;
@@ -4753,6 +4789,7 @@ function createLegacyTrafficScenario(data){
       items.some(item=>item.event.kind==="closure"));
     if(closureForkEpoch!==exposureEpoch){closureDiversionForks.clear();closureForkEpoch=exposureEpoch;}
     diversionDecisions.clear();
+    screenedChanges.clear();
     enteredStep.fill(0);departedStep.fill(0);routeChanges.clear();
     for(let j=0;j<edges.length;j++){
       const edge=edges[j],n=edge.n,stock=edge.stock;
@@ -4939,14 +4976,14 @@ function createLegacyTrafficScenario(data){
     activeBuckets.length=0;
     let requestCount=0;
     const splitSources=[];
-    const push=(to,toCell,from,fromCell,want,mark=false,tagShare,markFraction,protect=false,routeTerminal=null,newRouteTerminal=null,ignoreBypass=false,turnKey=null,carryTurnKey=null,entry=false)=>{
+    const push=(to,toCell,from,fromCell,want,mark=false,tagShare,markFraction,protect=false,routeTerminal=null,newRouteTerminal=null,ignoreBypass=false,turnKey=null,carryTurnKey=null,entry=false,screenAt=0)=>{
       const arr=requestBuckets[to][toCell];
       if(!arr.length)activeBuckets.push(arr);
       const req=requestPool[requestCount]||(requestPool[requestCount]={});requestCount++;
       req.to=to;req.toCell=toCell;req.from=from;req.fromCell=fromCell;req.want=want;
       req.mark=mark;req.tagShare=tagShare;req.markFraction=markFraction;req.protect=protect;
       req.routeTerminal=routeTerminal;req.newRouteTerminal=newRouteTerminal;req.ignoreBypass=ignoreBypass;
-      req.turnKey=turnKey;req.carryTurnKey=carryTurnKey;req.entry=entry;
+      req.turnKey=turnKey;req.carryTurnKey=carryTurnKey;req.entry=entry;req.screenAt=screenAt;
       arr.push(req);
     };
     for(let j=0;j<edges.length;j++){
@@ -5062,6 +5099,7 @@ function createLegacyTrafficScenario(data){
         // A saturated exit is still a valid destination: motorists must queue
         // for its receiving capacity, not skip past it into the closure.
         let hasLegalClosureDetour=false,diversionIntent=0,strictSplit=false,voluntaryLocalDecision=false;
+        let screenThroughAt=0;
         // A real local exit at this very fork is an option as delay grows.
         // The local exit remains eligible even when its receiving room is 0.
         const localDelayChoice=link=>localChoiceAtExit(edge,link);
@@ -5089,11 +5127,14 @@ function createLegacyTrafficScenario(data){
         }
         if(motorway){
           const throughWeight=motorway.through.reduce((n,turn)=>n+turn.weight,0)||20;
-          const moved=throughWeight*motorway.share;
+          const rawShare=motorway.share;
+          const effectiveShare=remainingDiversionShare(ordinaryStock,edge.screenedStock[k],rawShare);
+          screenThroughAt=rawShare;
+          const moved=throughWeight*effectiveShare;
           let alternate=options.find(o=>o.to===motorway.turn.to&&o.toCell===motorway.turn.toCell);
           if(!alternate){alternate={...motorway.turn};options.push(alternate);}
-          for(const turn of motorway.through)turn.weight*=1-motorway.share;
-          if(motorway.share>=1)options=options.filter(o=>o===alternate||o.weight>1e-9);
+          for(const turn of motorway.through)turn.weight*=1-effectiveShare;
+          if(effectiveShare>=1)options=options.filter(o=>o===alternate||o.weight>1e-9);
           alternate.weight+=moved;
           alternate.markFraction=moved/alternate.weight;
           alternate.newRouteTerminal=motorway.target;
@@ -5114,7 +5155,12 @@ function createLegacyTrafficScenario(data){
               bottleneckExposureAhead(edge,link.fromM,plan.causeEdgeId):1;
             return affected*exitChoiceShare(edge,link,plan);
           })):0;
-          const share=Math.max(localDelayShare,closureDecision,jamShare);
+          const requestedShare=Math.max(localDelayShare,closureDecision,jamShare);
+          // Mandatory closure decisions remain absolute. Only voluntary
+          // selection is reduced for traffic screened at an earlier fork.
+          const share=closureDecision>=requestedShare&&closureDecision>0?requestedShare:
+            remainingDiversionShare(ordinaryStock,edge.screenedStock[k],requestedShare);
+          if(requestedShare>0&&closureDecision<requestedShare)screenThroughAt=requestedShare;
           const preferLocal=localDelayShare>0&&localDelayShare>=Math.max(closureDecision,jamShare);
           const preferJam=jamShare>closureDecision&&jamShare>0;
           if(share>0){
@@ -5302,7 +5348,8 @@ function createLegacyTrafficScenario(data){
             const targets=opt.terminalChoices?.length?opt.terminalChoices:[opt.newRouteTerminal??null];
             const waiting=ordinaryTurns?edge.voluntaryWaiting[k]?.get(key):null;
             const fraction=waiting&&voluntaryLocalDecision?clamp01(waiting.amount/Math.max(.001,edge.turnStock[k].get(key)||0)):opt.markFraction;
-            for(const target of targets)push(opt.to,opt.toCell,j,k,want/targets.length,opt.mark===true,opt.tagShare??ordinaryTagShare,fraction,opt.protect,null,target,opt.ignoreBypass,ordinaryTurns?key:null);
+            const screen=edges[opt.to].kind==="mainline"&&edges[opt.to].ref===edge.ref&&!opt.diversionEligible?screenThroughAt:0;
+            for(const target of targets)push(opt.to,opt.toCell,j,k,want/targets.length,opt.mark===true,opt.tagShare??ordinaryTagShare,fraction,opt.protect,null,target,opt.ignoreBypass,ordinaryTurns?key:null,null,false,screen);
           }
         }
         if(outsideWeight){
@@ -5311,6 +5358,7 @@ function createLegacyTrafficScenario(data){
           const localCapacity=terminalBudget(edge);
           const leaving=Math.min(ordinaryTurns?ordinaryOutside:available*outsideWeight/sum,localCapacity);
           if(ordinaryTurns)edge.turnStock[k].set("outside",Math.max(0,(edge.turnStock[k].get("outside")||0)-leaving));
+          moveScreened(edge,k,null,0,leaving);
           delta[j][k]-=leaving;
           departedStep[j]+=leaving;
           // Tag accounting follows exactly the exiting subflow. No vehicle
@@ -5369,6 +5417,7 @@ function createLegacyTrafficScenario(data){
       for(const req of requests){
         const amount=req.want*(edges[req.from].kind==="ramp"?rampRatio:mainRatio);
         const fromEdge=edges[req.from],stock=fromEdge.stock[req.fromCell];
+        moveScreened(fromEdge,req.fromCell,edges[to],toCell,amount,req.screenAt);
         if(req.turnKey!==null){
           const pending=fromEdge.turnStock[req.fromCell];
           const choice=fromEdge.voluntaryWaiting[req.fromCell]?.get(req.turnKey);
@@ -5435,6 +5484,7 @@ function createLegacyTrafficScenario(data){
         if(spare<=1e-6)continue;
         const moved=Math.min(remaining,spare);
         const sourceEdge=edges[split.from],old=sourceEdge.stock[split.cell];
+        moveScreened(sourceEdge,split.cell,edges[opt.to],opt.toCell,moved);
         const originallyTagged=old>1e-9?
           moved*Math.min(1,sourceEdge.divertStock[split.cell]/old):0;
         divertDelta[split.from][split.cell]-=originallyTagged;
@@ -5560,8 +5610,24 @@ function createLegacyTrafficScenario(data){
       // Remaining local entrants are explicitly bound to an open route;
       // do not classify them as Frankfurt-bound a second time at the AD.
       if(sourceDetour&&!wide)bypassDelta[j][0]+=admitted;
+      if(sourceDetour&&willingness>0&&willingness<1)
+        screenedChange(j,0,willingness,admitted);
       edge.backlog=Math.max(0,available-admitted);
       if(edge.backlog<1e-9)edge.backlogWillingness=0;
+    }
+    // Apply the screened vehicle inventory alongside the physical inventory.
+    for(const {j,k,values} of screenedChanges.values()){
+      const edge=edges[j],stored=edge.screenedStock[k]||new Map();
+      for(const [p,n] of values){
+        const next=(stored.get(p)||0)+n;
+        if(next>1e-8)stored.set(p,next);else stored.delete(p);
+      }
+      // Release old navigation decisions after leaving the congested
+      // corridor; cap only roundoff against the real physical inventory.
+      const stock=Math.max(0,edge.stock[k]+delta[j][k]);
+      const sum=[...stored.values()].reduce((a,b)=>a+b,0);
+      if(sum>stock&&sum>0)for(const [p,n] of stored)stored.set(p,n*stock/sum);
+      edge.screenedStock[k]=stored.size&&stock>1e-8?stored:null;
     }
     const alpha=1-Math.exp(-dt/120),speedAlpha=1-Math.exp(-dt/30);
     for(const {j,k,amounts} of routeChanges.values()){
@@ -5782,6 +5848,7 @@ function createLegacyTrafficScenario(data){
     normalizedReversedWays:()=>[...reversedWays],
     migrateLegacyEvent,restoreEvent,
     diversionShare,wideDiversionShare,lengthDiversionShare,additionalDiversionShare,
+    remainingDiversionShare:(stock,groups,q)=>remainingDiversionShare(stock,new Map(groups),q),
     routingQueueLength:(id,offsetM=0)=>byId.has(id)?routingQueueLength(byId.get(id),offsetM):0,
     queueAtExit:(id,offsetM=0)=>byId.has(id)&&queueAtExit(byId.get(id),offsetM),
     routingDelayAhead:(id,offsetM=0,maxDistance=50000)=>byId.has(id)?measuredDelayAhead(byId.get(id),offsetM,maxDistance):null,
