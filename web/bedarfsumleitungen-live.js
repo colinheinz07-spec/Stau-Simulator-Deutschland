@@ -5,7 +5,7 @@
 "use strict";
 const api=w.StauBedarfsumleitungen;
 if(!api)return;
-const key="stau-signed-regional-v2";
+const key="stau-signed-regional-v3";
 const mirrors=["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"];
 const metadata={
   186894:["A3","U 1","AS 41 Diez","AS 40 Montabaur","nordwärts"],
@@ -19,6 +19,26 @@ const metadata={
   398709:["A3","U 8","AS 37 Dierdorf","AS 38 Ransbach-Baumbach","südwärts"],
   186855:["A3","U 10","AS 38 Ransbach-Baumbach","AS 40 Montabaur","südwärts"],
   186892:["A3","U 12","AS 40 Montabaur","AS 41 Diez","südwärts"],
+  // NRW catalogue: explicit endpoints only; unfinished entries deliberately
+  // remain incomplete until the actual route and public ramps are verified.
+  398068:["A3","U 13","AS 34 Bad Honnef/Linz","AS 33 Siebengebirge","nordwärts"],
+  398070:["A3","U 15","AS 33 Siebengebirge","","nordwärts"],
+  398072:["A3","U 17","AK 32 Bonn/Siegburg","AS 31 Lohmar","nordwärts"],
+  398075:["A3","U 19","AS 31 Lohmar","","nordwärts"],
+  398076:["A3","U 9","AS 30b Lohmar-Nord","AS 30a Rösrath","nordwärts"],
+  398078:["A3","U 21","AS 29 Königsforst","","nordwärts"],
+  398292:["A3","U 88","AS 29 Königsforst","AS 31 Lohmar","südwärts"],
+  398294:["A3","U 40","AS 31 Lohmar","","südwärts"],
+  398552:["A3","U 92","AK 32 Bonn/Siegburg","AS 33 Siebengebirge","südwärts"],
+  398553:["A3","U 2","AS 34 Bad Honnef/Linz","AS 35 Neustadt/Wied","südwärts"],
+  6794930:["A61","U 29","AK 29 Meckenheim","","nordwärts"],
+  2825498:["A61","U 31","AS 28 Rheinbach","","nordwärts"],
+  2825499:["A61","U 33","AS 28 Rheinbach","","nordwärts"],
+  611569:["A61","U 35","AS 26 Swisttal-Heimerzheim","AS 25 Weilerswist","nordwärts"],
+  6794936:["A61","U 76","AS 26 Swisttal-Heimerzheim","","südwärts"],
+  2825500:["A61","U 78","AS 27 Miel","","südwärts"],
+  2825501:["A61","U 80","AS 28 Rheinbach","","südwärts"],
+  6794931:["A61","U 80","AK 29 Meckenheim","","südwärts"],
   6806117:["A48","U 95","AS 10 Koblenz-Nord","AS 11 Bendorf/Neuwied","nordwärts"],
   6806118:["A48","U 97","AS 11 Bendorf/Neuwied","AS 12 Höhr-Grenzhausen","nordwärts"],
   7330760:["A48","U 42","AS 12 Höhr-Grenzhausen","AS 11 Bendorf/Neuwied","südwärts"],
@@ -65,7 +85,7 @@ function convert(elements){
     const p=states[0]?.parts;if(!p?.length)continue;
     const unique=states.length===1||states[1].parts.length>p.length;
     const lengthM=Math.round(p.reduce((n,part)=>n+part.slice(1).reduce((sum,x,i)=>sum+meters(part[i],x),0),0));
-    const eligible=!bad&&p.length===1&&!!a&&!!b&&named(start)&&named(end)&&lengthM>=100;
+    const eligible=!bad&&p.length===1&&!!a&&!!b&&named(start)&&named(end)&&lengthM>=100&&!/^(?:AK|AD|Autobahnkreuz|Autobahndreieck)\b/i.test(start)&&!/^(?:AK|AD|Autobahnkreuz|Autobahndreieck)\b/i.test(end)&&(!m||!!m[2]&&!!m[3]);
     routes.push({id:e.id,ref:"U "+number[1],from:start,to:end,motorways:refs,fromMotorway:a?"A"+a:"",toMotorway:b?"A"+b:"",direction:m?.[4]||"",lengthM,parts:p,eligible,connected:p.length===1,directedGeometry:unique&&p.length===1,geometryStatus:eligible?"mapped":"incomplete"});
   }
   return routes;
