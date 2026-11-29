@@ -79,3 +79,29 @@ test("real Heumar to Königsforst closure recognizes A59 and A560 in the Frankfu
   assert.ok(s.validatedMotorwayBypasses("heumar").some(x=>x.motorways.join(",")==="A59,A560,A3"));
   assert.ok(Math.abs(s.totals().conservationResidual)<1e-6);
 });
+
+test("screened vehicle stock follows through traffic and is released after recovery",()=>{
+  const s=scenario("A3");
+  assert.equal(s.remainingDiversionShare(75,[[.25,75]],.25),0);
+  assert.ok(Math.abs(s.remainingDiversionShare(75,[[.25,75]],.30)-5/75)<1e-9);
+  assert.equal(s.remainingDiversionShare(100,[[.25,50]],.25),.125);
+  assert.equal(s.remainingDiversionShare(75,[[.25,75]],1),1);
+  s.setEvent({id:"x",kind:"accident",edgeId:"c",offsetM:3000,lengthM:100,
+    closedLanes:[0,1,2],speedKmh:0,shoulder:"normal",hasShoulder:false});
+  let recorded=0;
+  for(let i=0;i<40;i++){
+    s.advance(12);
+    for(const id of ["a","b","c"]){
+      const a=s.edgeActivity(id);
+      assert.ok(a.screenedVehicles<=a.vehicles+1e-6);
+      recorded=Math.max(recorded,a.screenedVehicles);
+    }
+    assert.ok(Math.abs(s.totals().conservationResidual)<1e-6);
+  }
+  assert.ok(recorded>0);
+  s.removeEvent("x");s.setDemandPercent(25);
+  for(let i=0;i<120;i++)s.advance(12);
+  for(const id of ["a","b","c"])assert.equal(s.edgeActivity(id).screenedVehicles,0);
+  assert.equal(s.jamSummaries().length,0);
+  assert.ok(Math.abs(s.totals().conservationResidual)<1e-6);
+});
