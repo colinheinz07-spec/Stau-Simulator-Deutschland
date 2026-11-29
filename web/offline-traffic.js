@@ -5347,16 +5347,18 @@ function createLegacyTrafficScenario(data){
           if(outsideWeight)choices.push({key:"outside",weight:outsideWeight,receiving:terminalBudget(edge)});
           const pending=edge.turnStock[k]||new Map();
           const legalKeys=new Set(choices.map(o=>o.key));
-          if(!voluntaryLocalDecision&&diversionIntent===0&&!dynamic&&!motorway)releaseVoluntaryWaiting(edge,k,legalKeys);
+          if(!voluntaryLocalDecision&&diversionIntent===0&&!dynamic&&!motorway&&screenThroughAt===0)
+            releaseVoluntaryWaiting(edge,k,legalKeys);
           for(const key of pending.keys())if(!legalKeys.has(key))pending.delete(key);
           if(edge.voluntaryWaiting[k])for(const key of edge.voluntaryWaiting[k].keys())
             if(!legalKeys.has(key))edge.voluntaryWaiting[k].delete(key);
           const through=options.find(o=>edges[o.to].kind==="mainline"&&edges[o.to].ref===edge.ref&&!o.diversionEligible);
           const throughKey=through?cellKey(through.to,through.toCell):undefined;
           // Reconsider OLD waiting demand only when willingness increases.
-          const willingness=motorway?.share??dynamic?.fraction??diversionIntent;
+          const willingness=screenThroughAt||motorway?.share||dynamic?.fraction||diversionIntent;
           const previous=edge.turnWillingness[k];
-          const increment=additionalDiversionShare(previous,willingness);
+          const increment=Math.min(additionalDiversionShare(previous,willingness),
+            remainingDiversionShare(ordinaryStock,edge.screenedStock[k],willingness));
           if(increment>0&&edge.kind==="mainline"){
             const donors=options.filter(o=>dynamic?
               o.to===dynamic.bad.to&&o.toCell===dynamic.bad.toCell:
@@ -5396,7 +5398,8 @@ function createLegacyTrafficScenario(data){
           if(want>0){
             const targets=opt.terminalChoices?.length?opt.terminalChoices:[opt.newRouteTerminal??null];
             const waiting=ordinaryTurns?edge.voluntaryWaiting[k]?.get(key):null;
-            const fraction=waiting&&voluntaryLocalDecision?clamp01(waiting.amount/Math.max(.001,edge.turnStock[k].get(key)||0)):opt.markFraction;
+            const fraction=waiting&&(voluntaryLocalDecision||screenThroughAt>0)?
+              clamp01(waiting.amount/Math.max(.001,edge.turnStock[k].get(key)||0)):opt.markFraction;
             const screen=edges[opt.to].kind==="mainline"&&edges[opt.to].ref===edge.ref&&!opt.diversionEligible?screenThroughAt:0;
             for(const target of targets)push(opt.to,opt.toCell,j,k,want/targets.length,opt.mark===true,opt.tagShare??ordinaryTagShare,fraction,opt.protect,null,target,opt.ignoreBypass,ordinaryTurns?key:null,null,false,screen);
           }
@@ -5905,6 +5908,8 @@ function createLegacyTrafficScenario(data){
     routingDelayAhead:(id,offsetM=0,maxDistance=50000)=>byId.has(id)?measuredDelayAhead(byId.get(id),offsetM,maxDistance):null,
     routingDelayToDestination:(id,offsetM,targetId,targetOffset=null)=>byId.has(id)&&byId.has(targetId)?
       directedDelayToCause(byId.get(id),offsetM,targetId,targetOffset,false,true):null,
+    physicalApproachDelay:(id,offsetM=0)=>byId.has(id)?
+      physicalApproachQueueDelay(byId.get(id),offsetM,nextDistinctLocalExit(byId.get(id),offsetM)):0,
     routingDelayToNextExit:(id,offsetM=0)=>byId.has(id)?nextDecisionDelay(byId.get(id),offsetM):null,
     routingDelayToPreferredTransferExit:(id,offsetM=0)=>byId.has(id)?preferredTransferDelay(byId.get(id),offsetM,null):null,
     signedDetourTraffic:()=>signedFlow?.snapshot(detourTrips,elapsed)??[],
