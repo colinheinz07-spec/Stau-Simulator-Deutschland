@@ -1,0 +1,5416 @@
+{
+  "source": "OpenStreetMap contributors ODbL",
+  "routes": [
+    {
+      "direction": "south",
+      "start": "extra-a1-koblenz",
+      "end": "A61-30169400",
+      "lengthM": 41533,
+      "segments": 415,
+      "refs": [
+        "A1",
+        "A61"
+      ]
+    },
+    {
+      "direction": "north",
+      "start": "A61-55751508",
+      "end": "extra-a1-dortmund",
+      "lengthM": 39177,
+      "segments": 372,
+      "refs": [
+        "A61",
+        "A1"
+      ]
+    }
+  ],
+  "sharedWays": [
+    584155436,
+    169390334,
+    4241623,
+    584155435,
+    235118483,
+    235118473,
+    235118491,
+    235118476,
+    235118480,
+    55751496,
+    55751483,
+    55751499,
+    55751487,
+    55751506,
+    55751492,
+    235108892,
+    20353239,
+    235108893,
+    55751485,
+    471117733,
+    55751504,
+    55751502,
+    55751509,
+    55751495,
+    235118487,
+    235118470,
+    235118492,
+    584145759,
+    235118467
+  ],
+  "addedMainlines": 204,
+  "addedRamps": 127,
+  "lanesEstimated": [],
+  "unclassifiedRamps": [
+    21362516,
+    22745072,
+    1346414557,
+    22745074,
+    1328628052,
+    22745067,
+    1346908900,
+    22745071,
+    1328628051,
+    108864266
+  ],
+  "missingJunctions": [],
+  "sourceWays": {
+    "west-21354920-25331864": {
+      "osmWayId": 21354920,
+      "osmNodes": [
+        25331864,
+        210272233
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-21355134-210272233": {
+      "osmWayId": 21355134,
+      "osmNodes": [
+        210272233,
+        25331863,
+        5749981956
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-606466105-5749981956": {
+      "osmWayId": 606466105,
+      "osmNodes": [
+        5749981956,
+        768739625,
+        8569588566
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-61675496-8569588566": {
+      "osmWayId": 61675496,
+      "osmNodes": [
+        8569588566,
+        8569588573
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-61675503-8569588573": {
+      "osmWayId": 61675503,
+      "osmNodes": [
+        8569588573,
+        210272253,
+        768739633,
+        25331861
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-318226712-25331861": {
+      "osmWayId": 318226712,
+      "osmNodes": [
+        25331861,
+        3246226090,
+        325692567,
+        8569588560
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-923142659-8569588560": {
+      "osmWayId": 923142659,
+      "osmNodes": [
+        8569588560,
+        325692569
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-29550381-325692569": {
+      "osmWayId": 29550381,
+      "osmNodes": [
+        325692569,
+        25331860,
+        1482962623,
+        1700207098,
+        25331859,
+        1700207085,
+        1244733784,
+        1700207077,
+        1700207073,
+        1700207066,
+        25331858,
+        1700207040,
+        1482962113,
+        1684785355,
+        1684785341,
+        25331857,
+        1684785337,
+        1482962112,
+        25331856
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-8091110-25331856": {
+      "osmWayId": 8091110,
+      "osmNodes": [
+        25331856,
+        5040389677,
+        1482962111,
+        5040389676,
+        25331855,
+        5040389675,
+        457868524,
+        5040389674,
+        25331854
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-8091111-25331854": {
+      "osmWayId": 8091111,
+      "osmNodes": [
+        25331854,
+        25331853,
+        393908909
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-34339590-393908909": {
+      "osmWayId": 34339590,
+      "osmNodes": [
+        393908909,
+        393908908
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-34339594-393908908": {
+      "osmWayId": 34339594,
+      "osmNodes": [
+        393908908,
+        25331852,
+        267740039
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-24630289-267740039": {
+      "osmWayId": 24630289,
+      "osmNodes": [
+        267740039,
+        267740041
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-24630290-267740041": {
+      "osmWayId": 24630290,
+      "osmNodes": [
+        267740041,
+        25331850,
+        776483697
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-318226710-776483697": {
+      "osmWayId": 318226710,
+      "osmNodes": [
+        776483697,
+        25331849,
+        1547037104
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-318226719-1547037104": {
+      "osmWayId": 318226719,
+      "osmNodes": [
+        1547037104,
+        776483600,
+        25331848,
+        1547037182
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-318226705-1547037182": {
+      "osmWayId": 318226705,
+      "osmNodes": [
+        1547037182,
+        353729833
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-31615983-353729833": {
+      "osmWayId": 31615983,
+      "osmNodes": [
+        353729833,
+        353729836
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-31616013-353729836": {
+      "osmWayId": 31616013,
+      "osmNodes": [
+        353729836,
+        25331847
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-318226714-25331847": {
+      "osmWayId": 318226714,
+      "osmNodes": [
+        25331847,
+        3246226087,
+        25331846,
+        2899498121,
+        2899498119,
+        2899498117,
+        2899498115,
+        25331845,
+        2899498113,
+        2899498111,
+        2899498109,
+        2899498107,
+        2899498105,
+        25331844,
+        2899498103,
+        2899498101,
+        2899497399,
+        2899497397,
+        2899497395,
+        2899497393,
+        2899497391,
+        25331843,
+        2899497389,
+        2899497387,
+        2899497385,
+        2899497383,
+        2899497381,
+        25331842,
+        2899497379,
+        2132370047,
+        2899497377,
+        229738521
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-21359552-229738521": {
+      "osmWayId": 21359552,
+      "osmNodes": [
+        229738521,
+        25331841
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-8091143-25331841": {
+      "osmWayId": 8091143,
+      "osmNodes": [
+        25331841,
+        2899497370,
+        2899497368,
+        2132370045,
+        2899497367,
+        2132370042,
+        2899497364,
+        2899497362,
+        2899497360,
+        25331840,
+        2899497358,
+        2899497356,
+        2899497354,
+        2899497352,
+        25331839,
+        2899497350,
+        2899497348,
+        2899497346,
+        25331838,
+        2899497343,
+        2899497342,
+        3246226084,
+        25331837,
+        2899497340
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-286302528-2899497340": {
+      "osmWayId": 286302528,
+      "osmNodes": [
+        2899497340,
+        2899497338,
+        2899497336,
+        229772197
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-286302532-229772197": {
+      "osmWayId": 286302532,
+      "osmNodes": [
+        229772197,
+        2899497333,
+        25331836,
+        2899497331,
+        2899497330,
+        229773249
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-286302534-229773249": {
+      "osmWayId": 286302534,
+      "osmNodes": [
+        229773249,
+        2899497325,
+        2899497323,
+        2156363452
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-318226711-2156363452": {
+      "osmWayId": 318226711,
+      "osmNodes": [
+        2156363452,
+        2899497320,
+        221529316
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-20636023-221529316": {
+      "osmWayId": 20636023,
+      "osmNodes": [
+        221529316,
+        25331834
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-8091144-25331834": {
+      "osmWayId": 8091144,
+      "osmNodes": [
+        25331834,
+        6581699456
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-700843836-6581699456": {
+      "osmWayId": 700843836,
+      "osmNodes": [
+        6581699456,
+        6581699457
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-700843835-6581699457": {
+      "osmWayId": 700843835,
+      "osmNodes": [
+        6581699457,
+        221521825
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-286302531-221521825": {
+      "osmWayId": 286302531,
+      "osmNodes": [
+        221521825,
+        2899497308,
+        281735384
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-286302526-281735384": {
+      "osmWayId": 286302526,
+      "osmNodes": [
+        281735384,
+        2899497304
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-286302523-2899497304": {
+      "osmWayId": 286302523,
+      "osmNodes": [
+        2899497304,
+        1077257307,
+        25331832,
+        5040389667,
+        5040389664,
+        5040389666,
+        25331831,
+        5040389665,
+        2353506513,
+        5040389669,
+        25331830,
+        2353506482,
+        5040389670,
+        9033236716
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-976120867-9033236716": {
+      "osmWayId": 976120867,
+      "osmNodes": [
+        9033236716,
+        9033236715
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-976120866-9033236715": {
+      "osmWayId": 976120866,
+      "osmNodes": [
+        9033236715,
+        25331828,
+        25331827
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-8091147-25331827": {
+      "osmWayId": 8091147,
+      "osmNodes": [
+        25331827,
+        11837584296,
+        2353506068,
+        11837584295,
+        25331826,
+        11837584294,
+        25331825,
+        11837584293,
+        2041664266,
+        11837584292,
+        25331824,
+        2353505536,
+        4486781595,
+        1197496563,
+        4486781593,
+        25331823
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-34931085-25331823": {
+      "osmWayId": 34931085,
+      "osmNodes": [
+        25331823,
+        25331822
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-451872772-25331822": {
+      "osmWayId": 451872772,
+      "osmNodes": [
+        25331822,
+        1650884897,
+        685093819,
+        685093824,
+        25331821,
+        5584211128,
+        1197496369
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-584155436-1197496369": {
+      "osmWayId": 584155436,
+      "osmNodes": [
+        1197496369,
+        5584211125
+      ],
+      "refs": [
+        "A1",
+        "A61"
+      ],
+      "direction": "south",
+      "shared": true,
+      "lanesEstimated": false
+    },
+    "west-169390334-5584211125": {
+      "osmWayId": 169390334,
+      "osmNodes": [
+        5584211125,
+        2432110054,
+        5584211124,
+        5584211123
+      ],
+      "refs": [
+        "A1",
+        "A61"
+      ],
+      "direction": "south",
+      "shared": true,
+      "lanesEstimated": false
+    },
+    "west-4241623-5584211123": {
+      "osmWayId": 4241623,
+      "osmNodes": [
+        5584211123,
+        25331820,
+        25331819
+      ],
+      "refs": [
+        "A1",
+        "A61"
+      ],
+      "direction": "south",
+      "shared": true,
+      "lanesEstimated": false
+    },
+    "west-584155435-25331819": {
+      "osmWayId": 584155435,
+      "osmNodes": [
+        25331819,
+        5584211121
+      ],
+      "refs": [
+        "A1",
+        "A61"
+      ],
+      "direction": "south",
+      "shared": true,
+      "lanesEstimated": false
+    },
+    "west-235118483-5584211121": {
+      "osmWayId": 235118483,
+      "osmNodes": [
+        5584211121,
+        1197496487,
+        5584211122,
+        2432110048
+      ],
+      "refs": [
+        "A1",
+        "A61"
+      ],
+      "direction": "south",
+      "shared": true,
+      "lanesEstimated": false
+    },
+    "west-235118473-2432110048": {
+      "osmWayId": 235118473,
+      "osmNodes": [
+        2432110048,
+        25331818
+      ],
+      "refs": [
+        "A1",
+        "A61"
+      ],
+      "direction": "south",
+      "shared": true,
+      "lanesEstimated": false
+    },
+    "west-235118491-25331818": {
+      "osmWayId": 235118491,
+      "osmNodes": [
+        25331818,
+        1195819825,
+        271963297
+      ],
+      "refs": [
+        "A1",
+        "A61"
+      ],
+      "direction": "south",
+      "shared": true,
+      "lanesEstimated": false
+    },
+    "west-235118476-271963297": {
+      "osmWayId": 235118476,
+      "osmNodes": [
+        271963297,
+        2432110022
+      ],
+      "refs": [
+        "A1",
+        "A61"
+      ],
+      "direction": "south",
+      "shared": true,
+      "lanesEstimated": false
+    },
+    "west-235118480-2432110022": {
+      "osmWayId": 235118480,
+      "osmNodes": [
+        2432110022,
+        700357372
+      ],
+      "refs": [
+        "A1",
+        "A61"
+      ],
+      "direction": "south",
+      "shared": true,
+      "lanesEstimated": false
+    },
+    "west-55751496-700357372": {
+      "osmWayId": 55751496,
+      "osmNodes": [
+        700357372,
+        700357360
+      ],
+      "refs": [
+        "A1",
+        "A61"
+      ],
+      "direction": "south",
+      "shared": true,
+      "lanesEstimated": false
+    },
+    "west-55751483-700357360": {
+      "osmWayId": 55751483,
+      "osmNodes": [
+        700357360,
+        1645770726
+      ],
+      "refs": [
+        "A1",
+        "A61"
+      ],
+      "direction": "south",
+      "shared": true,
+      "lanesEstimated": false
+    },
+    "west-55751499-1645770726": {
+      "osmWayId": 55751499,
+      "osmNodes": [
+        1645770726,
+        700357367
+      ],
+      "refs": [
+        "A1",
+        "A61"
+      ],
+      "direction": "south",
+      "shared": true,
+      "lanesEstimated": false
+    },
+    "west-55751487-700357367": {
+      "osmWayId": 55751487,
+      "osmNodes": [
+        700357367,
+        9832884166,
+        700357375
+      ],
+      "refs": [
+        "A1",
+        "A61"
+      ],
+      "direction": "south",
+      "shared": true,
+      "lanesEstimated": false
+    },
+    "west-55751506-700357375": {
+      "osmWayId": 55751506,
+      "osmNodes": [
+        700357375,
+        25331812
+      ],
+      "refs": [
+        "A1",
+        "A61"
+      ],
+      "direction": "south",
+      "shared": true,
+      "lanesEstimated": false
+    },
+    "west-55751492-25331812": {
+      "osmWayId": 55751492,
+      "osmNodes": [
+        25331812,
+        25331811,
+        9832884164,
+        2041664203,
+        290150034,
+        9832884163,
+        25331739,
+        2041664201,
+        2432035004
+      ],
+      "refs": [
+        "A1",
+        "A61"
+      ],
+      "direction": "south",
+      "shared": true,
+      "lanesEstimated": false
+    },
+    "west-235108892-2432035004": {
+      "osmWayId": 235108892,
+      "osmNodes": [
+        2432035004,
+        9832884161,
+        25331740
+      ],
+      "refs": [
+        "A1",
+        "A61"
+      ],
+      "direction": "south",
+      "shared": true,
+      "lanesEstimated": false
+    },
+    "west-21616072-25331740": {
+      "osmWayId": 21616072,
+      "osmNodes": [
+        25331740,
+        9832884159,
+        9832884160,
+        25331741,
+        504922013
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-541690297-504922013": {
+      "osmWayId": 541690297,
+      "osmNodes": [
+        504922013,
+        5237771750,
+        504921720
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-235108904-504921720": {
+      "osmWayId": 235108904,
+      "osmNodes": [
+        504921720,
+        504921736
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-193641212-504921736": {
+      "osmWayId": 193641212,
+      "osmNodes": [
+        504921736,
+        9832884168,
+        5237771749,
+        5237771748,
+        504921731
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-161152999-504921731": {
+      "osmWayId": 161152999,
+      "osmNodes": [
+        504921731,
+        9832884169,
+        2432034963
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-235108903-2432034963": {
+      "osmWayId": 235108903,
+      "osmNodes": [
+        2432034963,
+        5237771744,
+        5237771743,
+        216280004
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-235108907-216280004": {
+      "osmWayId": 235108907,
+      "osmNodes": [
+        216280004,
+        25331744,
+        954460047
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-81853925-954460047": {
+      "osmWayId": 81853925,
+      "osmNodes": [
+        954460047,
+        954460032
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-81853927-954460032": {
+      "osmWayId": 81853927,
+      "osmNodes": [
+        954460032,
+        2432034954,
+        266293028
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-235108910-266293028": {
+      "osmWayId": 235108910,
+      "osmNodes": [
+        266293028,
+        9832884171,
+        2041664188,
+        34218871,
+        290155579,
+        290155580,
+        310177287
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-28241011-310177287": {
+      "osmWayId": 28241011,
+      "osmNodes": [
+        310177287,
+        34218872
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-28241015-34218872": {
+      "osmWayId": 28241015,
+      "osmNodes": [
+        34218872,
+        290155578,
+        266292878,
+        266292946,
+        2432396580,
+        290155587,
+        34218874,
+        290155597,
+        34218875
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-168275833-34218875": {
+      "osmWayId": 168275833,
+      "osmNodes": [
+        34218875,
+        290155599,
+        2426914464
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-541533469-2426914464": {
+      "osmWayId": 541533469,
+      "osmNodes": [
+        2426914464,
+        266293129
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-234438163-266293129": {
+      "osmWayId": 234438163,
+      "osmNodes": [
+        266293129,
+        34218876,
+        266293153
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-541533470-266293153": {
+      "osmWayId": 541533470,
+      "osmNodes": [
+        266293153,
+        5236394950
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-234438159-5236394950": {
+      "osmWayId": 234438159,
+      "osmNodes": [
+        5236394950,
+        5236394952,
+        5236394951
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-541533471-5236394951": {
+      "osmWayId": 541533471,
+      "osmNodes": [
+        5236394951,
+        290155601
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-28241039-290155601": {
+      "osmWayId": 28241039,
+      "osmNodes": [
+        290155601,
+        310177640
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-28241040-310177640": {
+      "osmWayId": 28241040,
+      "osmNodes": [
+        310177640,
+        3826144863,
+        700357378,
+        5236405003,
+        2554209780
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-248660781-2554209780": {
+      "osmWayId": 248660781,
+      "osmNodes": [
+        2554209780,
+        455926409
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-248660787-455926409": {
+      "osmWayId": 248660787,
+      "osmNodes": [
+        455926409,
+        268549805
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-248660784-268549805": {
+      "osmWayId": 248660784,
+      "osmNodes": [
+        268549805,
+        2554209613
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-248660789-2554209613": {
+      "osmWayId": 248660789,
+      "osmNodes": [
+        2554209613,
+        13070588269,
+        13070588263,
+        13070588262,
+        13070588256,
+        2426914459
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-234438160-2426914459": {
+      "osmWayId": 234438160,
+      "osmNodes": [
+        2426914459,
+        34218883
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-234438167-34218883": {
+      "osmWayId": 234438167,
+      "osmNodes": [
+        34218883,
+        13257253762,
+        290155591,
+        266223583,
+        1197624896
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-234438156-1197624896": {
+      "osmWayId": 234438156,
+      "osmNodes": [
+        1197624896,
+        34218884
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-20355822-34218884": {
+      "osmWayId": 20355822,
+      "osmNodes": [
+        34218884,
+        216365840
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-20355704-216365840": {
+      "osmWayId": 20355704,
+      "osmNodes": [
+        216365840,
+        979725279
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-234438166-979725279": {
+      "osmWayId": 234438166,
+      "osmNodes": [
+        979725279,
+        979725067,
+        34218885,
+        290157621,
+        13070588242,
+        1520887532,
+        34218886,
+        290157619,
+        216361456,
+        13070588241,
+        290157614,
+        34218889,
+        290157612,
+        979725080,
+        290157610,
+        34218890
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-967300019-34218890": {
+      "osmWayId": 967300019,
+      "osmNodes": [
+        34218890,
+        8949037183
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-967300020-8949037183": {
+      "osmWayId": 967300020,
+      "osmNodes": [
+        8949037183,
+        290157609,
+        34218891,
+        516715651,
+        13070588226,
+        34218892,
+        979725225,
+        13070588218,
+        34218893,
+        331180705,
+        979725089,
+        34218894,
+        979725169,
+        34218895
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-235273254-34218895": {
+      "osmWayId": 235273254,
+      "osmNodes": [
+        34218895,
+        6552683872,
+        75460634
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-235273262-75460634": {
+      "osmWayId": 235273262,
+      "osmNodes": [
+        75460634,
+        6552683876,
+        13070588214,
+        13070588213,
+        34218896,
+        498065573,
+        979725110,
+        34218897
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-30382054-34218897": {
+      "osmWayId": 30382054,
+      "osmNodes": [
+        34218897,
+        34218898
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-30382053-34218898": {
+      "osmWayId": 30382053,
+      "osmNodes": [
+        34218898,
+        13070588208,
+        498065580,
+        13070588207,
+        331180702,
+        981428817,
+        1203832863,
+        981428932,
+        981428865
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-84464857-981428865": {
+      "osmWayId": 84464857,
+      "osmNodes": [
+        981428865,
+        981428956
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-84464869-981428956": {
+      "osmWayId": 84464869,
+      "osmNodes": [
+        981428956,
+        331180700,
+        13070588202,
+        981428961,
+        13070588203,
+        981428718,
+        13070588204,
+        981428893,
+        331180693,
+        981428696
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-23915012-981428696": {
+      "osmWayId": 23915012,
+      "osmNodes": [
+        981428696,
+        981428802,
+        34218904,
+        981428875,
+        331180690,
+        981428889,
+        34218905,
+        981428941,
+        331180692,
+        981428799,
+        981428915,
+        981428772,
+        981428672,
+        34218907,
+        981428763,
+        981428909,
+        34218908,
+        981428951,
+        981428884,
+        981428767,
+        34218909,
+        244027085,
+        1197624929,
+        981428786,
+        34218910,
+        981428857,
+        12292390422,
+        12292390424,
+        981428976,
+        981428693,
+        34218911,
+        935724729,
+        935724702,
+        331180681,
+        331180679,
+        935724608,
+        34218912,
+        935724487,
+        259211838,
+        13070496710,
+        935724621,
+        13070496707,
+        13070496708,
+        34218913,
+        13070496706,
+        935724580,
+        13070496705,
+        981428860,
+        13070496704,
+        981428814,
+        13070496702,
+        34218914,
+        13070496701,
+        981428930,
+        13070492300,
+        304958871
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-27773087-304958871": {
+      "osmWayId": 27773087,
+      "osmNodes": [
+        304958871,
+        304958873
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-27773088-304958873": {
+      "osmWayId": 27773088,
+      "osmNodes": [
+        304958873,
+        13070492294,
+        981428723,
+        13070492293,
+        34218915
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-18663379-34218915": {
+      "osmWayId": 18663379,
+      "osmNodes": [
+        34218915,
+        192615454
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-18663376-192615454": {
+      "osmWayId": 18663376,
+      "osmNodes": [
+        192615454,
+        13070492288,
+        13070492287,
+        34219790,
+        13070492285,
+        2429882698
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-234864006-2429882698": {
+      "osmWayId": 234864006,
+      "osmNodes": [
+        2429882698,
+        264392491
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-234864005-264392491": {
+      "osmWayId": 234864005,
+      "osmNodes": [
+        264392491,
+        13070492282,
+        27135432
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-234864007-27135432": {
+      "osmWayId": 234864007,
+      "osmNodes": [
+        27135432,
+        192621094
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-18663849-192621094": {
+      "osmWayId": 18663849,
+      "osmNodes": [
+        192621094,
+        33157144
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-18663852-33157144": {
+      "osmWayId": 18663852,
+      "osmNodes": [
+        33157144,
+        1197624945
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-234864013-1197624945": {
+      "osmWayId": 234864013,
+      "osmNodes": [
+        1197624945,
+        918384795,
+        13070492274,
+        33157145,
+        13070492269,
+        13070492267,
+        2429882668,
+        2429882662,
+        13070492264,
+        1197624975,
+        13070492263,
+        13070492260,
+        13070492261,
+        33157146,
+        13070492256,
+        2402340565,
+        33157147
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-18664179-33157147": {
+      "osmWayId": 18664179,
+      "osmNodes": [
+        33157147,
+        192624881
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-18664176-192624881": {
+      "osmWayId": 18664176,
+      "osmNodes": [
+        192624881,
+        13070492242,
+        13070492241,
+        33157148
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-18664173-33157148": {
+      "osmWayId": 18664173,
+      "osmNodes": [
+        33157148,
+        192624878
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "south",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-18664170-192624873": {
+      "osmWayId": 18664170,
+      "osmNodes": [
+        192624873,
+        167602
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-18664172-167602": {
+      "osmWayId": 18664172,
+      "osmNodes": [
+        167602,
+        13070492243,
+        192624885
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-18664175-192624885": {
+      "osmWayId": 18664175,
+      "osmNodes": [
+        192624885,
+        27000739
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-18664178-27000739": {
+      "osmWayId": 18664178,
+      "osmNodes": [
+        27000739,
+        13070492255,
+        2402340568,
+        13070492257,
+        167604,
+        13070492259,
+        13070492258,
+        13070492262,
+        1197624956,
+        13070492265,
+        13070492266,
+        2429882665,
+        13070492268,
+        357140850
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-234864010-357140850": {
+      "osmWayId": 234864010,
+      "osmNodes": [
+        357140850,
+        2429882672,
+        357140845
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-234864009-357140845": {
+      "osmWayId": 234864009,
+      "osmNodes": [
+        357140845,
+        13159516917,
+        918384952,
+        1197624901
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-234864004-1197624901": {
+      "osmWayId": 234864004,
+      "osmNodes": [
+        1197624901,
+        167606
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-18663851-167606": {
+      "osmWayId": 18663851,
+      "osmNodes": [
+        167606,
+        192621096
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-18663848-192621096": {
+      "osmWayId": 18663848,
+      "osmNodes": [
+        192621096,
+        13070492279,
+        918384918
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-234864012-918384918": {
+      "osmWayId": 234864012,
+      "osmNodes": [
+        918384918,
+        13070492280,
+        13070492281,
+        167607,
+        13070492283,
+        13070492284,
+        13070492286,
+        167608,
+        192615459
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-18663375-192615459": {
+      "osmWayId": 18663375,
+      "osmNodes": [
+        192615459,
+        160461
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-18663377-160461": {
+      "osmWayId": 18663377,
+      "osmNodes": [
+        160461,
+        981428688,
+        13070492295,
+        304958872
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-27773085-304958872": {
+      "osmWayId": 27773085,
+      "osmNodes": [
+        304958872,
+        304958870
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-27773086-304958870": {
+      "osmWayId": 27773086,
+      "osmNodes": [
+        304958870,
+        981428962,
+        160460,
+        13070496703,
+        981428879,
+        935724712,
+        981428790,
+        160459,
+        13070496709,
+        259211836,
+        981428736,
+        331180678,
+        935724737,
+        160458,
+        331180677,
+        935724662,
+        160457,
+        244027087,
+        981428907,
+        160456,
+        331180682,
+        1197624941,
+        244027083,
+        160455,
+        981428713,
+        981428825,
+        981428985,
+        160454,
+        981428821,
+        981428711,
+        167609,
+        981428957,
+        981428716,
+        981428869,
+        1204215729,
+        331180686,
+        981428977,
+        167611,
+        981428833,
+        331180687,
+        981428674,
+        167612,
+        981428747,
+        981428979,
+        331180694,
+        981428943,
+        13070588205,
+        981428676,
+        981428918,
+        331180698,
+        981428912
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-84464859-981428912": {
+      "osmWayId": 84464859,
+      "osmNodes": [
+        981428912,
+        981428795
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-84464863-981428795": {
+      "osmWayId": 84464863,
+      "osmNodes": [
+        981428795,
+        981428881,
+        1203833064,
+        13070588206,
+        981428759,
+        331180701,
+        498065577,
+        167615
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-30382055-167615": {
+      "osmWayId": 30382055,
+      "osmNodes": [
+        167615,
+        167616
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-30382056-167616": {
+      "osmWayId": 30382056,
+      "osmNodes": [
+        167616,
+        1197624921,
+        78211747
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-235273256-78211747": {
+      "osmWayId": 235273256,
+      "osmNodes": [
+        78211747,
+        2433592350
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-235273258-2433592350": {
+      "osmWayId": 235273258,
+      "osmNodes": [
+        2433592350,
+        6552715900,
+        1203832985,
+        13070588215,
+        167618
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-4218628-167618": {
+      "osmWayId": 4218628,
+      "osmNodes": [
+        167618,
+        979725199,
+        979725130,
+        13070588216,
+        167619,
+        979725298,
+        331180704,
+        167620,
+        13070588217,
+        979725190,
+        13070588224,
+        167621,
+        13070588225,
+        516715652,
+        13070588227,
+        167622,
+        13070588228,
+        290157608,
+        8949037184
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-967300017-8949037184": {
+      "osmWayId": 967300017,
+      "osmNodes": [
+        8949037184,
+        167623
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-967300018-167623": {
+      "osmWayId": 967300018,
+      "osmNodes": [
+        167623,
+        13070588233,
+        290157611,
+        979725157,
+        290157613,
+        167624,
+        13070588234,
+        290157615,
+        13070588235,
+        13070588240,
+        216361960,
+        2426914456
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-234438164-2426914456": {
+      "osmWayId": 234438164,
+      "osmNodes": [
+        2426914456,
+        266223206
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-234438168-266223206": {
+      "osmWayId": 234438168,
+      "osmNodes": [
+        266223206,
+        13257253759,
+        290157622,
+        167632,
+        979725112,
+        266223018
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-234438157-266223018": {
+      "osmWayId": 234438157,
+      "osmNodes": [
+        266223018,
+        216364812
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-20355873-216364812": {
+      "osmWayId": 20355873,
+      "osmNodes": [
+        216364812,
+        167633
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-20355800-167633": {
+      "osmWayId": 20355800,
+      "osmNodes": [
+        167633,
+        2040118398
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-234438169-2040118398": {
+      "osmWayId": 234438169,
+      "osmNodes": [
+        2040118398,
+        290155592,
+        167634,
+        13070588251,
+        2426914458,
+        13070588261,
+        3254972025,
+        13070588268,
+        2554209611
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-248660776-2554209611": {
+      "osmWayId": 248660776,
+      "osmNodes": [
+        2554209611,
+        268549534
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-248660788-268549534": {
+      "osmWayId": 248660788,
+      "osmNodes": [
+        268549534,
+        13070588274,
+        268549544
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-248660778-268549544": {
+      "osmWayId": 248660778,
+      "osmNodes": [
+        268549544,
+        2554209784
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-248660777-2554209784": {
+      "osmWayId": 248660777,
+      "osmNodes": [
+        2554209784,
+        5236405004,
+        5236405005,
+        2426914460
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-234438158-2426914460": {
+      "osmWayId": 234438158,
+      "osmNodes": [
+        2426914460,
+        266293374
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-234438165-266293374": {
+      "osmWayId": 234438165,
+      "osmNodes": [
+        266293374,
+        1213358530,
+        5197807825,
+        95190161
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-234438162-95190161": {
+      "osmWayId": 234438162,
+      "osmNodes": [
+        95190161,
+        5197805318,
+        2426914462
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-234438161-2426914462": {
+      "osmWayId": 234438161,
+      "osmNodes": [
+        2426914462,
+        310177641
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-28241041-310177641": {
+      "osmWayId": 28241041,
+      "osmNodes": [
+        310177641,
+        290155600
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-28241038-290155600": {
+      "osmWayId": 28241038,
+      "osmNodes": [
+        290155600,
+        5197805317,
+        5197805316,
+        160451,
+        5197805315,
+        5197805314,
+        290155598,
+        5197805313,
+        5197805312,
+        290155596,
+        5197805311,
+        167661,
+        5197805310,
+        290155586,
+        5197805308,
+        5197805309,
+        167662,
+        5197805306,
+        5197805305,
+        266292877,
+        5197805304,
+        290155577,
+        167664
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-28241016-167664": {
+      "osmWayId": 28241016,
+      "osmNodes": [
+        167664,
+        310177288
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-28241012-310177288": {
+      "osmWayId": 28241012,
+      "osmNodes": [
+        310177288,
+        290155576,
+        9832884172,
+        290155575,
+        1183082502,
+        1183082412
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-235156330-1183082412": {
+      "osmWayId": 235156330,
+      "osmNodes": [
+        1183082412,
+        2432396583,
+        2432396584,
+        167665
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-541689032-167665": {
+      "osmWayId": 541689032,
+      "osmNodes": [
+        167665,
+        954460055,
+        954460100
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-81853930-954460100": {
+      "osmWayId": 81853930,
+      "osmNodes": [
+        954460100,
+        954460073
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-81853932-954460073": {
+      "osmWayId": 81853932,
+      "osmNodes": [
+        954460073,
+        289208456,
+        9832884170,
+        2432034958
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-235108906-2432034958": {
+      "osmWayId": 235108906,
+      "osmNodes": [
+        2432034958,
+        2432034961,
+        167667
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-21616180-167667": {
+      "osmWayId": 21616180,
+      "osmNodes": [
+        167667,
+        167668,
+        5237762867,
+        167681
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-235108902-167681": {
+      "osmWayId": 235108902,
+      "osmNodes": [
+        167681,
+        216287802
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-235108909-216287802": {
+      "osmWayId": 235108909,
+      "osmNodes": [
+        216287802,
+        290150027,
+        5237762866,
+        2432034979,
+        5237762865,
+        216286949
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-4218629-216286949": {
+      "osmWayId": 4218629,
+      "osmNodes": [
+        216286949,
+        9832884158,
+        167682
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-235108908-167682": {
+      "osmWayId": 235108908,
+      "osmNodes": [
+        167682,
+        5237762864,
+        167684,
+        290150092,
+        167686
+      ],
+      "refs": [
+        "A61"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-20353239-167686": {
+      "osmWayId": 20353239,
+      "osmNodes": [
+        167686,
+        2432035005
+      ],
+      "refs": [
+        "A1",
+        "A61"
+      ],
+      "direction": "north",
+      "shared": true,
+      "lanesEstimated": false
+    },
+    "west-235108893-2432035005": {
+      "osmWayId": 235108893,
+      "osmNodes": [
+        2432035005,
+        9832884162,
+        290150094,
+        1655965408,
+        9832884165,
+        167688,
+        167689
+      ],
+      "refs": [
+        "A1",
+        "A61"
+      ],
+      "direction": "north",
+      "shared": true,
+      "lanesEstimated": false
+    },
+    "west-55751485-167689": {
+      "osmWayId": 55751485,
+      "osmNodes": [
+        167689,
+        4652806679
+      ],
+      "refs": [
+        "A1",
+        "A61"
+      ],
+      "direction": "north",
+      "shared": true,
+      "lanesEstimated": false
+    },
+    "west-471117733-4652806679": {
+      "osmWayId": 471117733,
+      "osmNodes": [
+        4652806679,
+        700357361
+      ],
+      "refs": [
+        "A1",
+        "A61"
+      ],
+      "direction": "north",
+      "shared": true,
+      "lanesEstimated": false
+    },
+    "west-55751504-700357361": {
+      "osmWayId": 55751504,
+      "osmNodes": [
+        700357361,
+        9832884167,
+        700357384
+      ],
+      "refs": [
+        "A1",
+        "A61"
+      ],
+      "direction": "north",
+      "shared": true,
+      "lanesEstimated": false
+    },
+    "west-55751502-700357384": {
+      "osmWayId": 55751502,
+      "osmNodes": [
+        700357384,
+        700357371
+      ],
+      "refs": [
+        "A1",
+        "A61"
+      ],
+      "direction": "north",
+      "shared": true,
+      "lanesEstimated": false
+    },
+    "west-55751509-700357371": {
+      "osmWayId": 55751509,
+      "osmNodes": [
+        700357371,
+        700357381
+      ],
+      "refs": [
+        "A1",
+        "A61"
+      ],
+      "direction": "north",
+      "shared": true,
+      "lanesEstimated": false
+    },
+    "west-55751495-700357381": {
+      "osmWayId": 55751495,
+      "osmNodes": [
+        700357381,
+        281736292
+      ],
+      "refs": [
+        "A1",
+        "A61"
+      ],
+      "direction": "north",
+      "shared": true,
+      "lanesEstimated": false
+    },
+    "west-235118487-281736292": {
+      "osmWayId": 235118487,
+      "osmNodes": [
+        281736292,
+        1137627750,
+        167723
+      ],
+      "refs": [
+        "A1",
+        "A61"
+      ],
+      "direction": "north",
+      "shared": true,
+      "lanesEstimated": false
+    },
+    "west-235118470-167723": {
+      "osmWayId": 235118470,
+      "osmNodes": [
+        167723,
+        2432110037
+      ],
+      "refs": [
+        "A1",
+        "A61"
+      ],
+      "direction": "north",
+      "shared": true,
+      "lanesEstimated": false
+    },
+    "west-235118492-2432110037": {
+      "osmWayId": 235118492,
+      "osmNodes": [
+        2432110037,
+        290150040,
+        290150052,
+        5584143872,
+        5584143844
+      ],
+      "refs": [
+        "A1",
+        "A61"
+      ],
+      "direction": "north",
+      "shared": true,
+      "lanesEstimated": false
+    },
+    "west-584145759-5584143844": {
+      "osmWayId": 584145759,
+      "osmNodes": [
+        5584143844,
+        2432110051
+      ],
+      "refs": [
+        "A1",
+        "A61"
+      ],
+      "direction": "north",
+      "shared": true,
+      "lanesEstimated": false
+    },
+    "west-235118467-2432110051": {
+      "osmWayId": 235118467,
+      "osmNodes": [
+        2432110051,
+        5584143873,
+        167725
+      ],
+      "refs": [
+        "A1",
+        "A61"
+      ],
+      "direction": "north",
+      "shared": true,
+      "lanesEstimated": false
+    },
+    "west-152263995-167725": {
+      "osmWayId": 152263995,
+      "osmNodes": [
+        167725,
+        2753631640,
+        1650884871,
+        2432110058
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-477926884-2432110058": {
+      "osmWayId": 477926884,
+      "osmNodes": [
+        2432110058,
+        2432110061
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-235118457-2432110061": {
+      "osmWayId": 235118457,
+      "osmNodes": [
+        2432110061,
+        2041664265,
+        1650884894,
+        1585700316
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-584146607-1585700316": {
+      "osmWayId": 584146607,
+      "osmNodes": [
+        1585700316,
+        1585700318
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-103722530-1585700318": {
+      "osmWayId": 103722530,
+      "osmNodes": [
+        1585700318,
+        5584164045,
+        1585700321,
+        167728
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-4218631-167728": {
+      "osmWayId": 4218631,
+      "osmNodes": [
+        167728,
+        167729
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-20636024-167729": {
+      "osmWayId": 20636024,
+      "osmNodes": [
+        167729,
+        4486781592,
+        1197496496,
+        4486781594,
+        2353505534,
+        167730,
+        11837584291,
+        4486781596,
+        2041664267,
+        167731,
+        160449,
+        2353506055,
+        160448,
+        4712149581
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-976120869-4712149581": {
+      "osmWayId": 976120869,
+      "osmNodes": [
+        4712149581,
+        160447,
+        9033236714
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-976120868-9033236714": {
+      "osmWayId": 976120868,
+      "osmNodes": [
+        9033236714,
+        9033244817
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-477926888-9033244817": {
+      "osmWayId": 477926888,
+      "osmNodes": [
+        9033244817,
+        5040389671,
+        2353506473,
+        160445,
+        2353506511,
+        160444,
+        5040389668,
+        160443,
+        1077257287,
+        2899497303,
+        2899497307,
+        2899497309
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-286302527-2899497309": {
+      "osmWayId": 286302527,
+      "osmNodes": [
+        2899497309,
+        6581699458
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-700843834-6581699458": {
+      "osmWayId": 700843834,
+      "osmNodes": [
+        6581699458,
+        6581699459
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-700843833-6581699459": {
+      "osmWayId": 700843833,
+      "osmNodes": [
+        6581699459,
+        281735293
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-286302529-281735293": {
+      "osmWayId": 286302529,
+      "osmNodes": [
+        281735293,
+        281735062
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-29972743-281735062": {
+      "osmWayId": 29972743,
+      "osmNodes": [
+        281735062,
+        2899497318
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-286302524-2899497318": {
+      "osmWayId": 286302524,
+      "osmNodes": [
+        2899497318,
+        221529323
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-993035581-221529323": {
+      "osmWayId": 993035581,
+      "osmNodes": [
+        221529323,
+        2899497319,
+        9174281609
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-20636022-9174281609": {
+      "osmWayId": 20636022,
+      "osmNodes": [
+        9174281609,
+        2899497324,
+        2899497326,
+        160440
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-286302533-160440": {
+      "osmWayId": 286302533,
+      "osmNodes": [
+        160440,
+        2899497329,
+        2899497332,
+        167732,
+        2899497334,
+        2899497335,
+        229763260
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-286302530-229763260": {
+      "osmWayId": 286302530,
+      "osmNodes": [
+        229763260,
+        2899497339,
+        2899497341
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-286302525-2899497341": {
+      "osmWayId": 286302525,
+      "osmNodes": [
+        2899497341,
+        167733,
+        3246226085,
+        167734,
+        2899497344,
+        2899497345,
+        2899497347,
+        2899497349,
+        2899497351,
+        167735,
+        2899497353,
+        2899497355,
+        2899497357,
+        2899497359,
+        167736,
+        2899497361,
+        2899497363,
+        2899497365,
+        2899497366,
+        2132370043,
+        2132370044,
+        2899497369,
+        2899497371,
+        167737
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-21359576-167737": {
+      "osmWayId": 21359576,
+      "osmNodes": [
+        167737,
+        229739179
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-21359599-229739179": {
+      "osmWayId": 21359599,
+      "osmNodes": [
+        229739179,
+        2899497376,
+        2132370046,
+        2899497378,
+        167738,
+        2899497380,
+        2899497382,
+        2899497384,
+        2899497386,
+        2899497388,
+        167739,
+        2899497390,
+        2899497392,
+        2899497394,
+        2899497396,
+        2899497398,
+        2899497400,
+        2899498102,
+        167740,
+        2899498104,
+        2899498106,
+        2899498108,
+        2899498110,
+        2899498112,
+        167741,
+        2899498114,
+        2899498116,
+        2899498118,
+        2899498120,
+        167742
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-31861542-167742": {
+      "osmWayId": 31861542,
+      "osmNodes": [
+        167742,
+        3246226086,
+        167743
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-318226703-167743": {
+      "osmWayId": 318226703,
+      "osmNodes": [
+        167743,
+        353729839
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-31615963-353729839": {
+      "osmWayId": 31615963,
+      "osmNodes": [
+        353729839,
+        353729837
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-31615961-353729837": {
+      "osmWayId": 31615961,
+      "osmNodes": [
+        353729837,
+        1547037102
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-318226707-1547037102": {
+      "osmWayId": 318226707,
+      "osmNodes": [
+        1547037102,
+        1556009208
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-318226708-1556009208": {
+      "osmWayId": 318226708,
+      "osmNodes": [
+        1556009208,
+        254497708,
+        167745
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-318226713-167745": {
+      "osmWayId": 318226713,
+      "osmNodes": [
+        167745,
+        167746,
+        267740043
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-24630294-267740043": {
+      "osmWayId": 24630294,
+      "osmNodes": [
+        267740043,
+        267740045
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-24630291-267740045": {
+      "osmWayId": 24630291,
+      "osmNodes": [
+        267740045,
+        167748,
+        393908906
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-34339598-393908906": {
+      "osmWayId": 34339598,
+      "osmNodes": [
+        393908906,
+        393908907
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-452710405-393908907": {
+      "osmWayId": 452710405,
+      "osmNodes": [
+        393908907,
+        167749,
+        167750
+      ],
+      "refs": [
+        "A1"
+      ],
+      "direction": "north",
+      "shared": false,
+      "lanesEstimated": false
+    },
+    "west-141323166-1547037104": {
+      "osmWayId": 141323166,
+      "osmNodes": [
+        1547037104,
+        1547037226,
+        1547037216,
+        1547037214,
+        1547037217,
+        1547037235,
+        1547037236,
+        1547037233,
+        1547037232,
+        1547037218
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-318226738-1547037218": {
+      "osmWayId": 318226738,
+      "osmNodes": [
+        1547037218,
+        1547037208,
+        1547037199
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-62226335-1547037199": {
+      "osmWayId": 62226335,
+      "osmNodes": [
+        1547037199,
+        776483560,
+        776483683,
+        776483623
+      ],
+      "refs": [],
+      "publicInterface": true,
+      "lanesEstimated": false
+    },
+    "west-318226731-1547037199": {
+      "osmWayId": 318226731,
+      "osmNodes": [
+        1547037199,
+        1547037188
+      ],
+      "refs": [],
+      "publicInterface": true,
+      "lanesEstimated": false
+    },
+    "west-141323162-776483618": {
+      "osmWayId": 141323162,
+      "osmNodes": [
+        776483618,
+        776483675,
+        1547037210,
+        1547037227,
+        1547037229,
+        1547037228,
+        1547037225,
+        1547037213,
+        1547037209,
+        1547037205,
+        1547037201,
+        1547037200,
+        1547037194,
+        1547037182
+      ],
+      "refs": [],
+      "publicInterface": true,
+      "lanesEstimated": false
+    },
+    "west-62226332-776483629": {
+      "osmWayId": 62226332,
+      "osmNodes": [
+        776483629,
+        776483540,
+        776483644,
+        776483675
+      ],
+      "refs": [],
+      "publicInterface": true,
+      "lanesEstimated": false
+    },
+    "west-21362516-229772197": {
+      "osmWayId": 21362516,
+      "osmNodes": [
+        229772197,
+        11837519284,
+        5214829918,
+        229772892
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-21362193-229773588": {
+      "osmWayId": 21362193,
+      "osmNodes": [
+        229773588,
+        9136203630,
+        229773249
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-318226730-221521825": {
+      "osmWayId": 318226730,
+      "osmNodes": [
+        221521825,
+        1077257272,
+        1077257293,
+        2899497311,
+        1077257297,
+        1077257317,
+        1077257279,
+        2899497310,
+        229761659,
+        229759044,
+        1077257299,
+        1077257323
+      ],
+      "refs": [],
+      "publicInterface": true,
+      "lanesEstimated": false
+    },
+    "west-272043139-6581699439": {
+      "osmWayId": 272043139,
+      "osmNodes": [
+        6581699439,
+        1077257284,
+        281735382,
+        5550581259,
+        281735383,
+        1077257309,
+        5550581015,
+        281735384
+      ],
+      "refs": [],
+      "publicInterface": true,
+      "lanesEstimated": false
+    },
+    "west-584155434-25331818": {
+      "osmWayId": 584155434,
+      "osmNodes": [
+        25331818,
+        36132550
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-5182179-36132550": {
+      "osmWayId": 5182179,
+      "osmNodes": [
+        36132550,
+        5843578577,
+        5843578576,
+        1195819809,
+        1195819690,
+        5843578575,
+        2353181504,
+        5843578574,
+        1195819986,
+        36132551,
+        5843578578,
+        5843578579,
+        36132552,
+        5843578580,
+        2432110043
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-235118510-2432110043": {
+      "osmWayId": 235118510,
+      "osmNodes": [
+        2432110043,
+        2353181421,
+        1195819636,
+        1306977448
+      ],
+      "refs": [],
+      "publicInterface": true,
+      "lanesEstimated": false
+    },
+    "west-115762010-1306977451": {
+      "osmWayId": 115762010,
+      "osmNodes": [
+        1306977451,
+        1195820199,
+        271963283,
+        271963284,
+        5843578581,
+        528408089,
+        5843578582,
+        271963286,
+        5843578583,
+        271963290,
+        1195820176,
+        5843578584,
+        1195819883,
+        5843578985,
+        1195819779,
+        2353181438,
+        5843578986,
+        271963297
+      ],
+      "refs": [],
+      "publicInterface": true,
+      "lanesEstimated": false
+    },
+    "west-103568367-2432110034": {
+      "osmWayId": 103568367,
+      "osmNodes": [
+        2432110034,
+        1195819906,
+        1195819797,
+        1195819660,
+        271963283
+      ],
+      "refs": [],
+      "publicInterface": true,
+      "lanesEstimated": false
+    },
+    "west-102443193-216297432": {
+      "osmWayId": 102443193,
+      "osmNodes": [
+        216297432,
+        2285761177,
+        5237771747,
+        504921731
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-20352849-216297432": {
+      "osmWayId": 20352849,
+      "osmNodes": [
+        216297432,
+        2285756169,
+        216301608,
+        2285756164,
+        216301609,
+        2285756167,
+        2285756171,
+        216301610,
+        2285756172,
+        216301612,
+        632655269,
+        2285756166,
+        216301613,
+        2285756163,
+        632658223,
+        2285756165,
+        216301615,
+        2285756170,
+        5197826281,
+        632658226,
+        1197624937
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-235108896-2432034969": {
+      "osmWayId": 235108896,
+      "osmNodes": [
+        2432034969,
+        216297432
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-41292740-25331746": {
+      "osmWayId": 41292740,
+      "osmNodes": [
+        25331746,
+        2285761169,
+        5237764619,
+        2285761179,
+        504921725,
+        2285761181,
+        2285761170,
+        504921727,
+        2285761168,
+        504921729,
+        2285761166,
+        2432034969
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-103738331-216296564": {
+      "osmWayId": 103738331,
+      "osmNodes": [
+        216296564,
+        2285757970,
+        2285757964,
+        216297427,
+        632654904,
+        2285757985,
+        2285757976,
+        216297428,
+        632654927,
+        2285757972,
+        632654934,
+        2285757968,
+        504921715,
+        2285757983,
+        632654941,
+        2285757966,
+        216297431,
+        2285757981,
+        504921717,
+        2285757979,
+        504915814,
+        2432034969
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-41292739-216296564": {
+      "osmWayId": 41292739,
+      "osmNodes": [
+        216296564,
+        504921709,
+        2285754894,
+        5237780943,
+        504921711
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-102443187-504921706": {
+      "osmWayId": 102443187,
+      "osmNodes": [
+        504921706,
+        216296564
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-235108891-2432034972": {
+      "osmWayId": 235108891,
+      "osmNodes": [
+        2432034972,
+        504921706
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-41292738-229283072": {
+      "osmWayId": 41292738,
+      "osmNodes": [
+        229283072,
+        504922855,
+        2432034972
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-49795125-216287802": {
+      "osmWayId": 49795125,
+      "osmNodes": [
+        216287802,
+        504915813,
+        2285760085,
+        2285760109,
+        216288840,
+        2285760104,
+        216288841,
+        2285760090,
+        216288844,
+        2285760100,
+        216288846,
+        2285760086,
+        2285760096,
+        632658205,
+        2285760088,
+        216288849,
+        2285760098,
+        632658211,
+        2285760087,
+        216291885,
+        2432034972
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-235108900-229283072": {
+      "osmWayId": 235108900,
+      "osmNodes": [
+        229283072,
+        2285751757,
+        2285751753,
+        1673171572,
+        2285751748,
+        2285751752,
+        229287656,
+        2285751746,
+        2285751743,
+        1183082401,
+        1183082574,
+        2285751750,
+        2285751754,
+        2041664197,
+        2285751756,
+        229283077,
+        229287660,
+        216286949
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-235108905-1673171580": {
+      "osmWayId": 235108905,
+      "osmNodes": [
+        1673171580,
+        2432034992,
+        229283072
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-30869789-343290492": {
+      "osmWayId": 30869789,
+      "osmNodes": [
+        343290492,
+        1673171580
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-20351661-216279085": {
+      "osmWayId": 20351661,
+      "osmNodes": [
+        216279085,
+        5197826284,
+        289211331,
+        5197826283,
+        2285760093,
+        504921745,
+        2285760083,
+        229279320,
+        2285760092,
+        1183082565,
+        1183082377,
+        2285760082,
+        2285760103,
+        229279322,
+        2285760089,
+        2285760108,
+        504921739,
+        2285760106,
+        504921735,
+        2285760099,
+        504921734,
+        5237771746,
+        5237771745,
+        5237771742,
+        11837622687,
+        216280004
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-10715079-266293129": {
+      "osmWayId": 10715079,
+      "osmNodes": [
+        266293129,
+        5236394949,
+        5236394948,
+        5236394947,
+        5236394946,
+        95188483,
+        5236394945,
+        5236394944,
+        843118992,
+        5236394943,
+        95188484,
+        5236394942,
+        693286939,
+        14028991409,
+        95187118
+      ],
+      "refs": [],
+      "publicInterface": true,
+      "lanesEstimated": false
+    },
+    "west-10715115-332565112": {
+      "osmWayId": 10715115,
+      "osmNodes": [
+        332565112,
+        693286945,
+        5236394961,
+        216328826,
+        5236394960,
+        5236394959,
+        95189394,
+        5236394958,
+        5236394957,
+        95189395,
+        5236394956,
+        461920568,
+        5236394955,
+        5236394954,
+        461920572,
+        5236394953,
+        95189397,
+        95189398,
+        266293153
+      ],
+      "refs": [],
+      "publicInterface": true,
+      "lanesEstimated": false
+    },
+    "west-24486135-34218883": {
+      "osmWayId": 24486135,
+      "osmNodes": [
+        34218883,
+        13257253763,
+        13257253761,
+        979725133,
+        979725092,
+        266223383,
+        979725054,
+        266223384,
+        266223385,
+        979725096,
+        266223387,
+        266223388,
+        2426592720
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-234401122-2426592720": {
+      "osmWayId": 234401122,
+      "osmNodes": [
+        2426592720,
+        1196919018
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-103665574-1196919018": {
+      "osmWayId": 103665574,
+      "osmNodes": [
+        1196919018,
+        1196918978,
+        1196920700,
+        1196920022
+      ],
+      "refs": [],
+      "publicInterface": true,
+      "lanesEstimated": false
+    },
+    "west-133081234-1196919018": {
+      "osmWayId": 133081234,
+      "osmNodes": [
+        1196919018,
+        266223978,
+        27474384
+      ],
+      "refs": [],
+      "publicInterface": true,
+      "lanesEstimated": false
+    },
+    "west-133081221-266223930": {
+      "osmWayId": 133081221,
+      "osmNodes": [
+        266223930,
+        979725290,
+        266223574,
+        979725135,
+        266223576,
+        266223577,
+        979725172,
+        266223578,
+        266223580,
+        979725204,
+        266223581,
+        979725103,
+        13070588250,
+        13070588249,
+        13257253760,
+        1197624896
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-24486159-2040118390": {
+      "osmWayId": 24486159,
+      "osmNodes": [
+        2040118390,
+        266223930
+      ],
+      "refs": [],
+      "publicInterface": true,
+      "lanesEstimated": false
+    },
+    "west-24486214-266223855": {
+      "osmWayId": 24486214,
+      "osmNodes": [
+        266223855,
+        979725074,
+        266223928,
+        266223929,
+        266223930
+      ],
+      "refs": [],
+      "publicInterface": true,
+      "lanesEstimated": false
+    },
+    "west-9649950-75460634": {
+      "osmWayId": 9649950,
+      "osmNodes": [
+        75460634,
+        75460641,
+        14049975245,
+        979725271,
+        14049975244,
+        75460644,
+        14049975246,
+        75460648,
+        14049975247,
+        75460657,
+        14049975248,
+        979725150,
+        14049975249,
+        75460661,
+        14049975250,
+        276718616,
+        14049975251,
+        75460668,
+        441561321,
+        13369393261
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-1457764803-13369393261": {
+      "osmWayId": 1457764803,
+      "osmNodes": [
+        13369393261,
+        12361807852,
+        6552683877
+      ],
+      "refs": [],
+      "publicInterface": true,
+      "lanesEstimated": false
+    },
+    "west-22745072-244027085": {
+      "osmWayId": 22745072,
+      "osmNodes": [
+        244027085,
+        12292390417,
+        981428936,
+        244027116,
+        12292390418
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-1346414557-12292390418": {
+      "osmWayId": 1346414557,
+      "osmNodes": [
+        12292390418,
+        981428975,
+        3036524868
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-22745074-12292390428": {
+      "osmWayId": 22745074,
+      "osmNodes": [
+        12292390428,
+        244027133,
+        12292390423,
+        12292390425,
+        12292390424
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-1328628052-12453370050": {
+      "osmWayId": 1328628052,
+      "osmNodes": [
+        12453370050,
+        12290598008,
+        12292390419,
+        244027132,
+        12292390420,
+        12290598009,
+        12292390421,
+        981428743,
+        981428793,
+        12292390428
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-24369365-264392491": {
+      "osmWayId": 24369365,
+      "osmNodes": [
+        264392491,
+        13159516914,
+        13159516913,
+        264392609,
+        687015036,
+        981428897,
+        264392610,
+        264392611,
+        438679709,
+        918384955,
+        264392612,
+        918384879,
+        981428686,
+        264392614,
+        270552710
+      ],
+      "refs": [
+        "A61"
+      ],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-24901087-270552710": {
+      "osmWayId": 24901087,
+      "osmNodes": [
+        270552710,
+        270552712,
+        270552713,
+        270552719
+      ],
+      "refs": [
+        "A61"
+      ],
+      "publicInterface": true,
+      "lanesEstimated": false
+    },
+    "west-234864011-270552710": {
+      "osmWayId": 234864011,
+      "osmNodes": [
+        270552710,
+        14289009055,
+        264392615
+      ],
+      "refs": [
+        "A61"
+      ],
+      "publicInterface": true,
+      "lanesEstimated": false
+    },
+    "west-4424392-27135426": {
+      "osmWayId": 4424392,
+      "osmNodes": [
+        27135426,
+        270554484,
+        27135427,
+        687015042,
+        27135428,
+        981428852,
+        27135429,
+        687015033,
+        981428720,
+        27135431,
+        918384802,
+        918384930,
+        918384850,
+        918384798,
+        27135432
+      ],
+      "refs": [
+        "A61"
+      ],
+      "publicInterface": true,
+      "lanesEstimated": false
+    },
+    "west-24901250-270554488": {
+      "osmWayId": 24901250,
+      "osmNodes": [
+        270554488,
+        270554486,
+        918384881,
+        270554484
+      ],
+      "refs": [
+        "A61"
+      ],
+      "publicInterface": true,
+      "lanesEstimated": false
+    },
+    "west-4424394-357140845": {
+      "osmWayId": 4424394,
+      "osmNodes": [
+        357140845,
+        13159516916,
+        13159516915,
+        357140847,
+        687015052,
+        27135435,
+        27135436,
+        918384793,
+        918384843,
+        918384789,
+        687015032,
+        27135438,
+        918384806,
+        27135439,
+        270553618
+      ],
+      "refs": [
+        "A61"
+      ],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-24901217-270553618": {
+      "osmWayId": 24901217,
+      "osmNodes": [
+        270553618,
+        918384890,
+        918384851,
+        2113429309,
+        270553620
+      ],
+      "refs": [
+        "A61"
+      ],
+      "publicInterface": true,
+      "lanesEstimated": false
+    },
+    "west-234864008-270553618": {
+      "osmWayId": 234864008,
+      "osmNodes": [
+        270553618,
+        1197624959,
+        27135433
+      ],
+      "refs": [
+        "A61"
+      ],
+      "publicInterface": true,
+      "lanesEstimated": false
+    },
+    "west-24369300-264392013": {
+      "osmWayId": 24369300,
+      "osmNodes": [
+        264392013,
+        270553465,
+        918384914,
+        918384800,
+        918384924,
+        918384848,
+        687015050,
+        918384887,
+        918384840,
+        264392088,
+        918384892,
+        918384857,
+        264392090,
+        1197624901
+      ],
+      "refs": [
+        "A61"
+      ],
+      "publicInterface": true,
+      "lanesEstimated": false
+    },
+    "west-24901204-270553463": {
+      "osmWayId": 24901204,
+      "osmNodes": [
+        270553463,
+        918384853,
+        918384934,
+        270553465
+      ],
+      "refs": [
+        "A61"
+      ],
+      "publicInterface": true,
+      "lanesEstimated": false
+    },
+    "west-22745067-244027087": {
+      "osmWayId": 22745067,
+      "osmNodes": [
+        244027087,
+        1197624970,
+        981428829
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-1346908900-981428829": {
+      "osmWayId": 1346908900,
+      "osmNodes": [
+        981428829,
+        12292390426,
+        981428995,
+        12459149244
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-22745071-12292390427": {
+      "osmWayId": 22745071,
+      "osmNodes": [
+        12292390427,
+        244027083
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-1328628051-12459149255": {
+      "osmWayId": 1328628051,
+      "osmNodes": [
+        12459149255,
+        244027096,
+        12290647129,
+        981428692,
+        12292390427
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-244015730-244022446": {
+      "osmWayId": 244015730,
+      "osmNodes": [
+        244022446,
+        979725065,
+        78211747
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-9806680-78211748": {
+      "osmWayId": 9806680,
+      "osmNodes": [
+        78211748,
+        244022446
+      ],
+      "refs": [],
+      "publicInterface": true,
+      "lanesEstimated": false
+    },
+    "west-24486127-266223206": {
+      "osmWayId": 24486127,
+      "osmNodes": [
+        266223206,
+        13257253758,
+        13257253757,
+        455926489,
+        455926490,
+        455926491,
+        455926493,
+        455926494,
+        979725147,
+        455926496,
+        266223251,
+        2040118392
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-234401117-2040118392": {
+      "osmWayId": 234401117,
+      "osmNodes": [
+        2040118392,
+        1196919375
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-103665434-1196919375": {
+      "osmWayId": 103665434,
+      "osmNodes": [
+        1196919375,
+        1196920614,
+        1196920404
+      ],
+      "refs": [],
+      "publicInterface": true,
+      "lanesEstimated": false
+    },
+    "west-133081235-1196919375": {
+      "osmWayId": 133081235,
+      "osmNodes": [
+        1196919375,
+        418183942,
+        2040118394
+      ],
+      "refs": [],
+      "publicInterface": true,
+      "lanesEstimated": false
+    },
+    "west-133081220-11146530774": {
+      "osmWayId": 133081220,
+      "osmNodes": [
+        11146530774,
+        266223131,
+        455926497,
+        979725221,
+        455926498,
+        979725185,
+        455926500,
+        979725152,
+        455926501,
+        979725114,
+        455926502,
+        979725183,
+        979725151,
+        455926504,
+        13070588244,
+        13070588243,
+        266223018
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-1202344917-266224122": {
+      "osmWayId": 1202344917,
+      "osmNodes": [
+        266224122,
+        11146530774
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-24486121-266223132": {
+      "osmWayId": 24486121,
+      "osmNodes": [
+        266223132,
+        266224122
+      ],
+      "refs": [],
+      "publicInterface": true,
+      "lanesEstimated": false
+    },
+    "west-35769065-266224192": {
+      "osmWayId": 35769065,
+      "osmNodes": [
+        266224192,
+        979725045,
+        430098951,
+        418176963,
+        266224122
+      ],
+      "refs": [],
+      "publicInterface": true,
+      "lanesEstimated": false
+    },
+    "west-24490360-266293374": {
+      "osmWayId": 24490360,
+      "osmNodes": [
+        266293374,
+        95191248,
+        5197807824,
+        5197807823,
+        461920594,
+        5197807822,
+        461920596,
+        5197807821,
+        95191249,
+        5197805320,
+        5197805319,
+        95191250,
+        5197778543
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-536602439-5197778543": {
+      "osmWayId": 536602439,
+      "osmNodes": [
+        5197778543,
+        95191253,
+        5197778542,
+        95186150
+      ],
+      "refs": [],
+      "publicInterface": true,
+      "lanesEstimated": false
+    },
+    "west-133081222-5197807831": {
+      "osmWayId": 133081222,
+      "osmNodes": [
+        5197807831,
+        461920592,
+        5197807829,
+        461920589,
+        5197807828,
+        95190157,
+        5197807827,
+        95190158,
+        5197807826,
+        95190161
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-536605173-5197807832": {
+      "osmWayId": 536605173,
+      "osmNodes": [
+        5197807832,
+        5197807830,
+        95190156,
+        5197807831
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-536605174-95190155": {
+      "osmWayId": 536605174,
+      "osmNodes": [
+        95190155,
+        5197807832
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-24490343-461959636": {
+      "osmWayId": 24490343,
+      "osmNodes": [
+        461959636,
+        5197778550,
+        5197778549,
+        95190154,
+        95190155
+      ],
+      "refs": [],
+      "publicInterface": true,
+      "lanesEstimated": false
+    },
+    "west-38884034-95186150": {
+      "osmWayId": 38884034,
+      "osmNodes": [
+        95186150,
+        5197778551,
+        5197778548,
+        95190155
+      ],
+      "refs": [],
+      "publicInterface": true,
+      "lanesEstimated": false
+    },
+    "west-20351808-167667": {
+      "osmWayId": 20351808,
+      "osmNodes": [
+        167667,
+        2285760095,
+        2285760094,
+        5197826276,
+        2285760084,
+        1183082404,
+        2285760097,
+        5197826274,
+        428157020,
+        5197826275,
+        5197826273,
+        229280028,
+        5197826272,
+        5197826271,
+        2285760080,
+        1183082595,
+        5197826270,
+        1183082530,
+        2285760101,
+        5197826269,
+        2285760107,
+        5197826267,
+        5197826268,
+        216282237
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-25829691-281736292": {
+      "osmWayId": 25829691,
+      "osmNodes": [
+        281736292,
+        5843578987,
+        281736293,
+        5843578988,
+        5843578989,
+        1137626873,
+        281736294,
+        5843578990,
+        281736295,
+        1962294126,
+        1195819679,
+        1962294142,
+        1195819914
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-235118509-1195819914": {
+      "osmWayId": 235118509,
+      "osmNodes": [
+        1195819914,
+        1195819829,
+        2041664252
+      ],
+      "refs": [],
+      "publicInterface": true,
+      "lanesEstimated": false
+    },
+    "west-193641223-1195819816": {
+      "osmWayId": 193641223,
+      "osmNodes": [
+        1195819816,
+        1195819896,
+        5843578991,
+        5843578992,
+        1195820137,
+        5843578993,
+        1195819961,
+        5843578994,
+        1962294133,
+        5843578995,
+        1195819910,
+        5843578996,
+        1195819804,
+        5843578997,
+        1962294130,
+        281736289,
+        5843578999,
+        36132555,
+        5843578998,
+        167723
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-103568329-1195819740": {
+      "osmWayId": 103568329,
+      "osmNodes": [
+        1195819740,
+        1195819873,
+        1962294157,
+        1195819765,
+        1195819816
+      ],
+      "refs": [],
+      "publicInterface": true,
+      "lanesEstimated": false
+    },
+    "west-889301227-1331285198": {
+      "osmWayId": 889301227,
+      "osmNodes": [
+        1331285198,
+        1195819816
+      ],
+      "refs": [],
+      "publicInterface": true,
+      "lanesEstimated": false
+    },
+    "west-584145758-167725": {
+      "osmWayId": 584145758,
+      "osmNodes": [
+        167725,
+        5584143843
+      ],
+      "refs": [
+        "A61"
+      ],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-25829603-281735293": {
+      "osmWayId": 25829603,
+      "osmNodes": [
+        281735293,
+        281735294,
+        6581711216,
+        6581711215,
+        6581711214,
+        6581711213,
+        6581711212,
+        6581711211,
+        6581711210,
+        6581711209,
+        6581711208,
+        6581711207,
+        6581711206,
+        6581711205,
+        6581711204,
+        6581711203,
+        6581711202,
+        6581711201,
+        6581711200,
+        6581711199,
+        6581711198,
+        6581711197,
+        6581711196,
+        6581711195,
+        6581711194,
+        6581711193,
+        6581711192,
+        6581711191,
+        6581711190,
+        281735052
+      ],
+      "refs": [],
+      "publicInterface": true,
+      "lanesEstimated": false
+    },
+    "west-25829575-281735052": {
+      "osmWayId": 25829575,
+      "osmNodes": [
+        281735052,
+        6581699460,
+        6581699461,
+        6581699462,
+        6581699463,
+        6581699464,
+        6581699465,
+        6581699466,
+        6581699467,
+        6581699468,
+        6581699469,
+        6581699470,
+        6581699471,
+        6581699472,
+        6581699473,
+        6581699474,
+        6581699475,
+        6581699476,
+        6581699477,
+        6581699478,
+        6581699479,
+        6581699480,
+        6581699481,
+        6581699482,
+        6581699483,
+        6581699484,
+        6581711185,
+        6581711186,
+        6581711187,
+        6581711188,
+        6581711189,
+        1077339437,
+        281735062
+      ],
+      "refs": [],
+      "publicInterface": true,
+      "lanesEstimated": false
+    },
+    "west-21361532-160440": {
+      "osmWayId": 21361532,
+      "osmNodes": [
+        160440,
+        9136203623,
+        229765806
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-108864266-229764068": {
+      "osmWayId": 108864266,
+      "osmNodes": [
+        229764068,
+        9136203622,
+        3246226083,
+        229763260
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-141323158-1547037102": {
+      "osmWayId": 141323158,
+      "osmNodes": [
+        1547037102,
+        1547037189,
+        1547037191,
+        1547037190,
+        1547037186,
+        1547037184,
+        1547037181,
+        1547037178,
+        1547037176,
+        1547037172,
+        1547037171
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-318226735-1547037171": {
+      "osmWayId": 318226735,
+      "osmNodes": [
+        1547037171,
+        776483586
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-62226330-776483586": {
+      "osmWayId": 62226330,
+      "osmNodes": [
+        776483586,
+        776483670,
+        776483557,
+        3801236857,
+        776483590
+      ],
+      "refs": [],
+      "publicInterface": true,
+      "lanesEstimated": false
+    },
+    "west-318226733-776483586": {
+      "osmWayId": 318226733,
+      "osmNodes": [
+        776483586,
+        776483579
+      ],
+      "refs": [],
+      "publicInterface": true,
+      "lanesEstimated": false
+    },
+    "west-142169743-254497701": {
+      "osmWayId": 142169743,
+      "osmNodes": [
+        254497701,
+        776483631,
+        1556009110,
+        1556009112,
+        1556009116,
+        1556009143,
+        1556009162,
+        1556009171,
+        1556009195,
+        1556009208
+      ],
+      "refs": [],
+      "publicInterface": true,
+      "lanesEstimated": false
+    },
+    "west-62226331-776483662": {
+      "osmWayId": 62226331,
+      "osmNodes": [
+        776483662,
+        776483578,
+        776483712,
+        776483674,
+        776483631
+      ],
+      "refs": [],
+      "publicInterface": true,
+      "lanesEstimated": false
+    },
+    "west-103884451-5618208023": {
+      "osmWayId": 103884451,
+      "osmNodes": [
+        5618208023,
+        1418487407,
+        11976769758,
+        11976769759,
+        210272017,
+        11976769760,
+        9653639169,
+        9653639178,
+        1418487412,
+        9653639179,
+        9653639170,
+        12816696,
+        9653639171,
+        1077615768,
+        11976793758,
+        5618208012,
+        12816700,
+        9653639172,
+        1077615722,
+        9653639173,
+        4875042722,
+        9653639174,
+        1418487411,
+        9653639175,
+        12816702,
+        9653639176,
+        5618207974,
+        9653639177,
+        5618207975,
+        1077615721
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-588205374-5618207951": {
+      "osmWayId": 588205374,
+      "osmNodes": [
+        5618207951,
+        5618208023
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-368826380-1077615721": {
+      "osmWayId": 368826380,
+      "osmNodes": [
+        1077615721,
+        11976819043,
+        4875042724,
+        11976819041,
+        11976819042,
+        12816708
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-325727270-3323433612": {
+      "osmWayId": 325727270,
+      "osmNodes": [
+        3323433612,
+        5618207951
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-368826381-12816708": {
+      "osmWayId": 368826381,
+      "osmNodes": [
+        12816708,
+        11976819039,
+        5618207976,
+        11976819040,
+        9653643053,
+        5618207977,
+        4875042723,
+        12816710,
+        1418487396,
+        9653643052,
+        4875042721,
+        4875042016,
+        2540436354,
+        9653643054,
+        11978646980,
+        4875042018,
+        2540436357,
+        11978646976,
+        1418487409
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-325727271-3323433611": {
+      "osmWayId": 325727271,
+      "osmNodes": [
+        3323433611,
+        3323433612
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-138024078-210272008": {
+      "osmWayId": 138024078,
+      "osmNodes": [
+        210272008,
+        9933998281,
+        1418487380,
+        11980787355,
+        5618208022,
+        3323433611
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-325712174-3323298729": {
+      "osmWayId": 325712174,
+      "osmNodes": [
+        3323298729,
+        210272008
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-138024076-210271981": {
+      "osmWayId": 138024076,
+      "osmNodes": [
+        210271981,
+        11980787356,
+        3323298729
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-19975724-210271981": {
+      "osmWayId": 19975724,
+      "osmNodes": [
+        210271981,
+        11980787330,
+        210271987,
+        11980787331,
+        11980787328,
+        11980787332,
+        160128,
+        11980787333,
+        11980787329,
+        11980787334,
+        160129,
+        11980787335,
+        11980787336,
+        1658490119,
+        11980787337,
+        160130,
+        11980787341,
+        11980787338,
+        11980787339,
+        1418487385,
+        11980787340,
+        2540436351,
+        11980787342,
+        160131,
+        11980787343,
+        160132,
+        11980787344,
+        5618207985,
+        11980787345,
+        1077615715,
+        11980787346,
+        1077615757,
+        11980787347,
+        160133,
+        11980787348,
+        11980787350,
+        11980787349,
+        2540436348
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-325712175-3323298728": {
+      "osmWayId": 325712175,
+      "osmNodes": [
+        3323298728,
+        11980787327,
+        1418487367,
+        9933998277,
+        3066530099,
+        9933998278,
+        210271981
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-138024077-210271974": {
+      "osmWayId": 138024077,
+      "osmNodes": [
+        210271974,
+        3323298728
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-302394808-1199178614": {
+      "osmWayId": 302394808,
+      "osmNodes": [
+        1199178614,
+        11980787365,
+        3066530065,
+        11980787366,
+        210271995,
+        11980787367,
+        210271974
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-160902855-1728768934": {
+      "osmWayId": 160902855,
+      "osmNodes": [
+        1728768934,
+        11976836074,
+        8569588531,
+        11976836077,
+        4086300877,
+        11976836073,
+        11976836072,
+        5618208029,
+        8569588538
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-923142657-8569588538": {
+      "osmWayId": 923142657,
+      "osmNodes": [
+        8569588538,
+        8569588534,
+        51557835
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-21354990-210271992": {
+      "osmWayId": 21354990,
+      "osmNodes": [
+        210271992,
+        11980787363,
+        11980787364,
+        9933998301,
+        1199178614
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-160902857-2071277308": {
+      "osmWayId": 160902857,
+      "osmNodes": [
+        2071277308,
+        11976836085,
+        11976836084,
+        1728768967,
+        9653643045,
+        11976836082,
+        5749981963,
+        11976836083,
+        5025600293,
+        11976836081,
+        11976836080,
+        1728768939,
+        11976836079,
+        5025600294,
+        11976836078,
+        11976836075,
+        4086300878,
+        9653643044,
+        5749981962,
+        9653643043,
+        11976836076,
+        1728768934
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-452280286-51557835": {
+      "osmWayId": 452280286,
+      "osmNodes": [
+        51557835,
+        11976818977,
+        5618208026,
+        11976818978,
+        11976818979,
+        210272082
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-21355019-1557059542": {
+      "osmWayId": 21355019,
+      "osmNodes": [
+        1557059542,
+        210271992
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-160902860-1728768974": {
+      "osmWayId": 160902860,
+      "osmNodes": [
+        1728768974,
+        5618207986,
+        9653643047,
+        1728768976,
+        5749981964,
+        5749981970,
+        5749981965,
+        9653643046,
+        5749981971,
+        2071277308
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-533079846-210272082": {
+      "osmWayId": 533079846,
+      "osmNodes": [
+        210272082,
+        8569588536,
+        11976818980,
+        11976818976,
+        8569588535,
+        5025600278,
+        11976818975,
+        11976818973,
+        11976818974,
+        11980792870,
+        11980792869
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-302369928-3066281781": {
+      "osmWayId": 302369928,
+      "osmNodes": [
+        3066281781,
+        210271961,
+        768739608,
+        1557059542
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-160902853-1728768948": {
+      "osmWayId": 160902853,
+      "osmNodes": [
+        1728768948,
+        1728768974
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-302394761-11980792869": {
+      "osmWayId": 302394761,
+      "osmNodes": [
+        11980792869,
+        2140089917,
+        2140089914
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-993032657-8569588581": {
+      "osmWayId": 993032657,
+      "osmNodes": [
+        8569588581,
+        3066281781
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-1292684020-1728768902": {
+      "osmWayId": 1292684020,
+      "osmNodes": [
+        1728768902,
+        1728768920,
+        9653643051,
+        9653643050,
+        1728768925,
+        9653643049,
+        1728768937,
+        9653643048,
+        1728768948
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-138024067-2140089914": {
+      "osmWayId": 138024067,
+      "osmNodes": [
+        2140089914,
+        11980787368,
+        8569588544,
+        210272180,
+        768739616
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-61675498-8569588564": {
+      "osmWayId": 61675498,
+      "osmNodes": [
+        8569588564,
+        8569588581
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-160902864-11983608236": {
+      "osmWayId": 160902864,
+      "osmNodes": [
+        11983608236,
+        11980826786,
+        9653643058,
+        11980826787,
+        5618208031,
+        9653643056,
+        5618208030,
+        11980826788,
+        1584896387,
+        1728768902
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-61675504-8569588579": {
+      "osmWayId": 61675504,
+      "osmNodes": [
+        8569588579,
+        8569588564
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-325727272-1199178738": {
+      "osmWayId": 325727272,
+      "osmNodes": [
+        1199178738,
+        5382743410,
+        11976793760,
+        11976793759,
+        3323433618,
+        11978629756,
+        11976793767,
+        3323433615
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-325727266-3323433615": {
+      "osmWayId": 325727266,
+      "osmNodes": [
+        3323433615,
+        3323433614
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-103884459-3323433614": {
+      "osmWayId": 103884459,
+      "osmNodes": [
+        3323433614,
+        9653639183,
+        11976836114,
+        1199178563,
+        9653643041,
+        9653643042,
+        1077615772,
+        11976836113,
+        9653643040,
+        4875042013,
+        11976836112,
+        210271956,
+        9653643039,
+        11976836111,
+        281202906,
+        11976836109,
+        11976836110,
+        27232860,
+        11976836108,
+        9653643038,
+        1077615726,
+        11976836107,
+        9653643037,
+        27232857,
+        11976836106,
+        1077615700,
+        9653643036,
+        4875042014,
+        11976836105,
+        27232854,
+        11976836104,
+        9653643035,
+        281202682,
+        5618207983,
+        11976836103,
+        9653643033,
+        27232849
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-19975730-27232849": {
+      "osmWayId": 19975730,
+      "osmNodes": [
+        27232849,
+        1077615865,
+        11976836099,
+        9653643031,
+        27232851
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    },
+    "west-19975732-27232851": {
+      "osmWayId": 19975732,
+      "osmNodes": [
+        27232851,
+        11976836095,
+        11976836094,
+        5618207984,
+        11976836093,
+        2071277304,
+        11976836092,
+        27232845,
+        11976836091,
+        11976836090,
+        281202690,
+        11976836089,
+        11976836088,
+        12816458
+      ],
+      "refs": [],
+      "publicInterface": false,
+      "lanesEstimated": false
+    }
+  }
+}
