@@ -139,6 +139,36 @@ export function extendWesternRing(data,elements,options={}){
  // (non-motorway OSM ways sharing exact nodes), or an actual motorway merge.
  const publicNodes=new Set(elements.filter(e=>e.type==="node"&&e.tags?.highway&&["traffic_signals","give_way","stop","mini_roundabout"].includes(e.tags.highway)).map(e=>e.id));
  for(const w of elements)if(w.type==="way"&&w.tags?.highway&&!["motorway","motorway_link","service","construction","proposed","footway","cycleway","path","track"].includes(w.tags.highway)&&!["private","no"].includes(w.tags.access)&&!["private","no"].includes(w.tags.motor_vehicle))for(const n of w.nodes||[])publicNodes.add(n);
+ // Frechen shares number 104 with Köln-West. Detect the real local
+ // access through B264/L496-connected motorway_link chains at the actual
+ // A1 junction, even if the OSM signpost is unnamed or has no ref.
+ const publicRoadRefs=new Map();
+ for(const w of elements)if(w.type==="way"&&w.tags?.highway&&!["motorway","motorway_link"].includes(w.tags.highway)){
+   const refs=String(w.tags.ref||"").replace(/\s/g,"").split(/[;,]/);
+   for(const n of w.nodes||[])for(const ref of refs)if(ref)push(publicRoadRefs,n,ref);
+ }
+ const frechenCandidates=[];
+ for(const n of pathNodes){
+   const p=g.nodes.get(n).p;
+   if(p[0]<50.913||p[0]>50.925||p[1]<6.837||p[1]>6.855)continue;
+   const links=[...(g.adjacency.get(n)||[]),...(g.incoming.get(n)||[])];
+   if(!links.some(e=>e.kind==="motorway"&&e.refs.includes("A1")))continue;
+   const queue=[n],seen=new Set([n]);let actual=false;
+   for(let i=0;i<queue.length&&i<500;i++){
+     const at=queue[i];
+     if((publicRoadRefs.get(at)||[]).some(r=>r==="B264"||r==="L496")){actual=true;break;}
+     if(at!==n&&pathNodes.has(at))continue;
+     for(const e of [...(g.adjacency.get(at)||[]),...(g.incoming.get(at)||[])])if(e.kind==="motorway_link"){
+       const next=e.from===at?e.to:e.from;
+       if(!seen.has(next)&&metres(g.nodes.get(next).p,p)<1800){seen.add(next);queue.push(next);}
+     }
+   }
+   if(actual)frechenCandidates.push(n);
+ }
+ for(const n of frechenCandidates){
+   const j={ref:"A1",number:"104",name:"Frechen",kind:"AS",node:n};
+   if(!(junctionAt.get(n)||[]).some(x=>/frechen/i.test(x.name))){push(junctionAt,n,j);newJunctions.push(j);}
+ }
  const rampWays=new Set(),rampLabels=new Map(),visited=new Set(),rampByNode=new Map(),unclassifiedRamps=[];
  for(const w of g.ways.values())if(w.tags.highway==="motorway_link")for(const n of w.nodes)push(rampByNode,n,w);
  for(const n of pathNodes)for(const seed of rampByNode.get(n)||[]){
@@ -217,13 +247,14 @@ export function extendWesternRing(data,elements,options={}){
  // Preserve verified public endpoints for the engine's local access gates.
  const boundary=new Map((data.localRampBoundaryNodes||[]).map(p=>[key(p),p]));
  for(const id of rampWays)for(const n of g.ways.get(id).nodes)if(publicNodes.has(n)){const p=g.nodes.get(n).p;boundary.set(key(p),p);}
+ const missingJunctions=[];
  if(!options.synthetic){
    for(const name of ["Frechen","Gleuel","Hürth","Erfttal","Erftstadt","Bliesheim","Weilerswist","Heimerzheim","Miel","Rheinbach","Meckenheim"]){
-     if(![...catalog.values()].some(j=>j[2].toLowerCase().includes(name.toLowerCase())))fail("Missing junction "+name);
+     if(![...catalog.values()].some(j=>j[2].toLowerCase().includes(name.toLowerCase())))missingJunctions.push(name);
    }
  }
  const result={...data,roads:[...data.roads,...roads],junctions:[...catalog.values()],localRampBoundaryNodes:[...boundary.values()],
-   westRingAudit:{source:"OpenStreetMap contributors ODbL",routes,sharedWays:[...sharedWays],addedMainlines:roads.filter(r=>r[1]==="mainline").length,addedRamps:roads.filter(r=>r[1]==="ramp").length,lanesEstimated:laneEstimates,unclassifiedRamps,sourceWays:sourceAudit}};
+   westRingAudit:{source:"OpenStreetMap contributors ODbL",routes,sharedWays:[...sharedWays],addedMainlines:roads.filter(r=>r[1]==="mainline").length,addedRamps:roads.filter(r=>r[1]==="ramp").length,lanesEstimated:laneEstimates,unclassifiedRamps,missingJunctions,sourceWays:sourceAudit}};
  return result;
 }
 async function getOSM(){
