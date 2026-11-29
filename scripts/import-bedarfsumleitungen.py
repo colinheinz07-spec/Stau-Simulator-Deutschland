@@ -3,7 +3,7 @@
 OSM geometry: ODbL. Wiki catalogue: CC BY-SA 2.0.
 No fabricated road segments or guessed official status.
 """
-import html, json, math, re, time, urllib.request, urllib.parse, os
+import html, json, math, re, time, urllib.request, urllib.parse, os, subprocess
 from pathlib import Path
 from html.parser import HTMLParser
 from repair_detour_geometry import repair_route, connect, meters
@@ -140,7 +140,7 @@ def convert(e,meta,ways):
     if not parts:return None
     notes=meta.get("notes","")
     uncertain=bool(re.search(r"angefangen|begonnen|unvollständig|gelöscht|unsicher|stummel|nicht fertig|nicht mehr|ein anfang|nur.*(?:anfang|ende)|relation\s*\([0123]/4\)",notes,re.I))
-    complete=bool(len(parts)==1 and src and dst and known_name(start) and known_name(end) and not uncertain and not any(m.get("type")=="relation" for m in e.get("members",[])))
+    complete=bool(len(parts)==1 and src and dst and known_name(start) and known_name(end) and not re.search(r"^(?:A\s*\d+\s+)?(?:AK|AD|Autobahnkreuz|Autobahndreieck)\b",start,re.I) and not re.search(r"^(?:A\s*\d+\s+)?(?:AK|AD|Autobahnkreuz|Autobahndreieck)\b",end,re.I) and not uncertain and not any(m.get("type")=="relation" for m in e.get("members",[])))
     return {"id":rid,"ref":"U "+m.group(1),"motorways":motorways,"fromMotorway":src,"toMotorway":dst,
         "from":start,"to":end,"destination":t.get("destination") or meta.get("destination",""),"direction":meta.get("direction",""),
         "region":meta.get("region",""),"regions":meta.get("regions",[]),"notes":notes,"officialEvidence":official,
@@ -194,9 +194,26 @@ def main():
         ids.update(e["id"] for e in overpass(q) if e["type"]=="relation");national=True
     except Exception as ex:errors.append(str(ex))
     old=old_data();routes={r["id"]:r for r in old.get("routes",[])}
-    fetched=set();failed=[]
+    resume=bool(os.environ.get("DETOUR_CHECKPOINT")) and not old.get("complete")
+    fetched=set(old.get("fetchedIds",[])) if resume else set()
+    failed=[]
+    def publish_checkpoint():
+        if not routes:return
+        missing=sorted(ids-set(routes))
+        data={"schema":1,"source":"OpenStreetMap contributors","license":"ODbL-1.0","wiki":ROOT,"wikiLicense":"CC BY-SA 2.0",
+              "coverage":coverage,"complete":False,"scope":"national-partial","nationalQuerySucceeded":national,
+              "requested":len(ids),"fetched":len(fetched),"fetchedIds":sorted(fetched),"missing":missing,"failed":failed,
+              "unmapped":unmapped,"officialSources":evidence.get("sources",[]),"routes":sorted(routes.values(),key=lambda r:r["id"])}
+        atomic(OUT,"window.StauBedarfsumleitungen.install("+json.dumps(data,ensure_ascii=False,separators=(",",":"))+");\n")
+        if os.environ.get("DETOUR_CHECKPOINT"):
+            subprocess.run(["git","add",str(OUT)],check=True)
+            if subprocess.run(["git","diff","--cached","--quiet"]).returncode:
+                subprocess.run(["git","commit","-m","Publish verified signed detour checkpoint [skip ci]"],check=True)
+                subprocess.run(["git","pull","--rebase","origin","main"],check=True)
+                subprocess.run(["git","push","origin","HEAD:main"],check=True)
+        print("Checkpoint",len(routes),"routes; national import still incomplete",flush=True)
     # Prioritize the currently simulated motorways and new official evidence.
-    ordered=sorted(ids,key=lambda rid:(str(rid) not in verified,catalogue.get(rid,{}).get("region") not in ("Rheinland-Pfalz","Nordrhein-Westfalen","Hessen"),rid))
+    ordered=sorted(ids-fetched,key=lambda rid:(str(rid) not in verified,catalogue.get(rid,{}).get("region") not in ("Rheinland-Pfalz","Nordrhein-Westfalen","Hessen"),rid))
     for i in range(0,len(ordered),40):
         batch=ordered[i:i+40]
         try:
@@ -210,6 +227,7 @@ def main():
                 elif rid in routes:routes[rid]={**routes[rid],"eligible":False,"geometryStatus":"stale-unverified"}
             print("Batch",i+len(batch),"/",len(ordered),"routes",len(routes),flush=True)
         except Exception as ex:failed.extend(batch);errors.append(str(ex));print("Deferred",i,str(ex),flush=True)
+        if (i==0 or (i//40+1)%3==0 or i+40>=len(ordered)) and routes:publish_checkpoint()
         time.sleep(.5)
     repair(routes,verified)
     missing=sorted(ids-set(routes))
@@ -218,7 +236,7 @@ def main():
     complete=bool(national and all(x["status"]=="read" for x in coverage.values()) and not failed and not missing and not unresolved)
     data={"schema":1,"source":"OpenStreetMap contributors","license":"ODbL-1.0","wiki":ROOT,"wikiLicense":"CC BY-SA 2.0",
         "coverage":coverage,"complete":complete,"nationalQuerySucceeded":national,"requested":len(ids),"fetched":len(fetched),
-        "missing":missing,"failed":failed,"unmapped":unmapped,"officialSources":evidence.get("sources",[]),"routes":sorted(routes.values(),key=lambda r:r["id"])}
+        "missing":missing,"failed":failed,"fetchedIds":sorted(fetched),"unmapped":unmapped,"officialSources":evidence.get("sources",[]),"routes":sorted(routes.values(),key=lambda r:r["id"])}
     atomic(REVIEW,json.dumps({"schema":1,"complete":complete,"coverage":coverage,"errors":errors,"missing":missing,"failed":failed,"unresolved":unresolved},ensure_ascii=False,indent=2)+"\n")
     if not routes:raise RuntimeError("No route geometry retrieved; no fabricated dataset published")
     atomic(OUT,"window.StauBedarfsumleitungen.install("+json.dumps(data,ensure_ascii=False,separators=(",",":"))+");\n")
