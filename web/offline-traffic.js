@@ -3799,6 +3799,39 @@ function createLegacyTrafficScenario(data){
       fraction*(plan?.causeEdgeId?bottleneckExposureAhead(edge,link.fromM,plan.causeEdgeId):1));
   }
   function clearTurnWaiting(edge,k){edge.turnStock[k]=null;edge.voluntaryWaiting[k]=null;edge.turnWillingness[k]=0;}
+  // A movement is a withdrawal from an existing destination commitment,
+  // never a new vehicle. Voluntary exit intent is a subset of that stock.
+  function debitTurnWaiting(edge,k,key,amount){
+    const pending=edge.turnStock[k];if(!pending||!(amount>0))return 0;
+    const before=pending.get(key)||0,removed=Math.min(before,amount);
+    if(!(removed>0))return 0;
+    const left=before-removed;
+    if(left>1e-10)pending.set(key,left);else pending.delete(key);
+    const waiting=edge.voluntaryWaiting[k],choice=waiting?.get(key);
+    if(choice){
+      choice.amount=Math.min(left,Math.max(0,choice.amount*(1-removed/before)));
+      if(choice.amount<1e-9)waiting.delete(key);
+      if(!waiting.size)edge.voluntaryWaiting[k]=null;
+    }
+    return removed;
+  }
+  // The residual mandatory-closure allocator may send additional vehicles
+  // along a different legal escape. Debit only the still-present source
+  // commitments, preferring its actual destination, after unassigned stock.
+  // Use a separate incoming ledger: simultaneous arrivals cannot depart
+  // this cell in the same time step.
+  function debitFlexibleTurn(edge,k,key,amount,previouslyMoved,incoming){
+    const pending=edge.turnStock[k];if(!pending||!(amount>0))return;
+    const total=[...pending.values()].reduce((n,x)=>n+x,0);
+    const unassigned=Math.max(0,edge.stock[k]-previouslyMoved-Math.max(0,total-incoming));
+    let remaining=Math.max(0,amount-unassigned);
+    if(!(remaining>1e-10))return;
+    remaining-=debitTurnWaiting(edge,k,key,remaining);
+    for(const other of [...pending.keys()]){
+      if(remaining<=1e-10)break;
+      if(other!==key)remaining-=debitTurnWaiting(edge,k,other,remaining);
+    }
+  }
   // Only the extra voluntary turn demand still physically ON the mainline
   // can reconsider. Normal local destinations and vehicles already ON the
   // exit ramp are not removed, respawned or sent through a closure.
@@ -5021,6 +5054,7 @@ function createLegacyTrafficScenario(data){
     activeBuckets.length=0;
     let requestCount=0;
     const splitSources=[];
+    const carriedTurns=[];
     const push=(to,toCell,from,fromCell,want,mark=false,tagShare,markFraction,protect=false,routeTerminal=null,newRouteTerminal=null,ignoreBypass=false,turnKey=null,carryTurnKey=null,entry=false,screenAt=0)=>{
       const arr=requestBuckets[to][toCell];
       if(!arr.length)activeBuckets.push(arr);
@@ -5411,7 +5445,7 @@ function createLegacyTrafficScenario(data){
           // public-road service varies with the site and time of day.
           const localCapacity=terminalBudget(edge);
           const leaving=Math.min(ordinaryTurns?ordinaryOutside:available*outsideWeight/sum,localCapacity);
-          if(ordinaryTurns)edge.turnStock[k].set("outside",Math.max(0,(edge.turnStock[k].get("outside")||0)-leaving));
+          if(ordinaryTurns)debitTurnWaiting(edge,k,"outside",leaving);
           moveScreened(edge,k,null,0,leaving);
           delta[j][k]-=leaving;
           departedStep[j]+=leaving;
@@ -5473,13 +5507,7 @@ function createLegacyTrafficScenario(data){
         const fromEdge=edges[req.from],stock=fromEdge.stock[req.fromCell];
         moveScreened(fromEdge,req.fromCell,edges[to],toCell,amount,req.screenAt);
         if(req.turnKey!==null){
-          const pending=fromEdge.turnStock[req.fromCell];
-          const choice=fromEdge.voluntaryWaiting[req.fromCell]?.get(req.turnKey);
-          if(choice){
-            choice.amount=Math.max(0,choice.amount-amount*clamp01(choice.amount/Math.max(.001,pending.get(req.turnKey)||0)));
-            if(choice.amount<1e-9)fromEdge.voluntaryWaiting[req.fromCell].delete(req.turnKey);
-          }
-          pending.set(req.turnKey,Math.max(0,(pending.get(req.turnKey)||0)-amount));
+          debitTurnWaiting(fromEdge,req.fromCell,req.turnKey,amount);
           const fork=approachForks[req.from][req.fromCell];
           if(fork?.active&&req.turnKey===fork.throughKey){
             const key=cellKey(req.from,req.fromCell);
@@ -5487,8 +5515,10 @@ function createLegacyTrafficScenario(data){
           }
         }
         if(req.carryTurnKey!==null){
-          const pending=edges[to].turnStock[toCell];
-          pending.set(req.carryTurnKey,(pending.get(req.carryTurnKey)||0)+amount);
+          // Apply incoming commitments only after ALL outgoing allocations.
+          // Otherwise a later request can consume a vehicle that just
+          // arrived in the same synchronous CTM step.
+          if(amount>0)carriedTurns.push({to,toCell,key:req.carryTurnKey,amount});
         }
         const originallyTagged=stock>1e-9?
           amount*(req.tagShare??Math.min(1,fromEdge.divertStock[req.fromCell]/stock)):0;
@@ -5538,6 +5568,7 @@ function createLegacyTrafficScenario(data){
         if(spare<=1e-6)continue;
         const moved=Math.min(remaining,spare);
         const sourceEdge=edges[split.from],old=sourceEdge.stock[split.cell];
+        debitFlexibleTurn(sourceEdge,split.cell,cellKey(opt.to,opt.toCell),moved,used[split.from][split.cell],0);
         moveScreened(sourceEdge,split.cell,edges[opt.to],opt.toCell,moved);
         const originallyTagged=old>1e-9?
           moved*Math.min(1,sourceEdge.divertStock[split.cell]/old):0;
@@ -5557,6 +5588,11 @@ function createLegacyTrafficScenario(data){
         remaining-=moved;
         if(remaining<=1e-6)break;
       }
+    }
+    for(const arrival of carriedTurns){
+      const target=edges[arrival.to],pending=target.turnStock[arrival.toCell]||new Map();
+      pending.set(arrival.key,(pending.get(arrival.key)||0)+arrival.amount);
+      target.turnStock[arrival.toCell]=pending;
     }
     // An off-network journey takes time. Only after that trip reaches its
     // due time may it rejoin through an existing directed OSM on-ramp,
@@ -5738,7 +5774,9 @@ function createLegacyTrafficScenario(data){
         if(entry< -1e-6||entry>edge.stock[k]+1e-6)throw Error("Auffahrtsbestand verletzt: "+edge.id);
         edge.entryStock[k]=Math.max(0,Math.min(edge.stock[k],entry));
         if(edge.turnStock[k]&&[...edge.turnStock[k].values()].reduce((a,b)=>a+b,0)>edge.stock[k]+1e-6)
-          throw Error("Abbiegebestand verletzt: "+edge.id);
+          throw Error("Abbiegebestand verletzt: "+edge.id+" Zelle "+k+
+            " (Abbieger "+[...edge.turnStock[k].values()].reduce((a,b)=>a+b,0).toFixed(6)+
+            ", Fahrzeuge "+edge.stock[k].toFixed(6)+")");
         const diverted=edge.divertStock[k]+divertDelta[j][k];
         edge.divertStock[k]=Math.min(Math.max(0,edge.stock[k]-edge.entryStock[k]),Math.max(0,diverted));
         if(edge.routeStock[k]){
