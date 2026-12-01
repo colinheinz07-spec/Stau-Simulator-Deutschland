@@ -383,7 +383,7 @@ function createLegacyTrafficScenario(data){
       // Two-minute actual throughput per cell, including internal merges.
       cellThroughVph:new Float64Array(count),
       queueAge:new Float64Array(count),zeroFlowAge:new Float64Array(count),
-      predictedThroughLoss:new Float64Array(count),
+      predictedThroughLoss:new Float64Array(count).fill(-1),
       cellIncomingVph:new Float64Array(count),
       cellMotion:new Float64Array(count),
       cellCapacityVph:new Float64Array(count).fill(lanes*(1800)),
@@ -1981,7 +1981,7 @@ function createLegacyTrafficScenario(data){
     routingQueueBands.clear();
     severeQueueSegments.clear();
     navigationQueueBands.clear();
-    for(const edge of edges)edge.predictedThroughLoss.fill(0);
+    for(const edge of edges)edge.predictedThroughLoss.fill(-1);
     const pieces=[],perEdge=new Map();
     for(const edge of edges){
       const local=[];
@@ -2086,7 +2086,7 @@ function createLegacyTrafficScenario(data){
       const throughEstimate=queueClearanceEstimate(throughInventory,g.freeMin,throughObserved,throughReference,throughAge);
       const throughDelay=throughInventory>0?Math.min(raw,throughEstimate.delay):0;
       for(const c of cells)if(c.throughCount>0){
-        c.e.predictedThroughLoss[c.i]+=throughDelay*c.throughCount/throughInventory;
+        c.e.predictedThroughLoss[c.i]=Math.max(0,c.e.predictedThroughLoss[c.i])+throughDelay*c.throughCount/throughInventory;
       }
     }
     return [...groups.values()].filter(g=>g.delayMin>=.5&&(g.delayMin>=45||g.lengthM>=350||
@@ -2134,7 +2134,7 @@ function createLegacyTrafficScenario(data){
         const tail=origins.length===1?origins[0]:null;
         const {longestM,segments,travelMin,freeMin,...publicGroup}=g;
         publicGroup.meanKmh=Number.isFinite(travelMin)&&travelMin>0?g.lengthM/1000*60/travelMin:0;
-        publicGroup.standstill=(g.stoppedM||0)>=g.lengthM*.95;
+        publicGroup.standstill=(g.stoppedM||0)>=g.lengthM-.01;
         publicGroup.routingDelayMin=g.delayMin;
         const travelDelay=travelMin-freeMin;
         // The queue itself has a measured snapshot travel time independent
@@ -2329,7 +2329,7 @@ function createLegacyTrafficScenario(data){
       edge.cellFlowSpeeds.fill(edge.freeKmh);edge.brakeMemory.fill(0);edge.platoonProgress.fill(0);
       edge.cellSpeedMovement.fill(0);edge.cellSpeedExposure.fill(0);
       edge.branchSpeed.fill(edge.freeKmh);edge.branchMovement.fill(0);edge.branchExposure.fill(0);
-      edge.cellThroughVph.fill(0);edge.cellIncomingVph.fill(0);edge.queueAge.fill(0);edge.zeroFlowAge.fill(0);edge.predictedThroughLoss.fill(0);
+      edge.cellThroughVph.fill(0);edge.cellIncomingVph.fill(0);edge.queueAge.fill(0);edge.zeroFlowAge.fill(0);edge.predictedThroughLoss.fill(-1);
       for(let k=0;k<edge.n;k++)edge.cellCapacityVph[k]=edge.cellReceivingVph[k]=edge.capacityPerLane*lanesAt(edge,k);
       edge.lastProfileMinute=-1;edge.profileFactor=0;
       edge.enteredVph=0;edge.departedVph=0;edge.lastInventoryChange=0;edge.lastBalanceResidual=0;
@@ -2905,9 +2905,15 @@ function createLegacyTrafficScenario(data){
     }
     return NaN;
   }
-  function routingCellSpeed(edge,k){
+  function observedRoutingSpeed(edge,k){
     const {count,storage}=throughOccupancy(edge,k);
     return Math.max(1,measuredCellSpeed(edge,k,count,storage));
+  }
+  function routingCellSpeed(edge,k){
+    const raw=observedRoutingSpeed(edge,k),predicted=edge.predictedThroughLoss[k];
+    if(predicted<0)return raw;
+    const projected=edge.cellLength*.06/(edge.cellLength*.06/edge.freeKmh+predicted);
+    return Math.max(raw,Math.min(edge.freeKmh,projected));
   }
   // Navigation uses physical THROUGH-cell measurements, never map colours
   // or an incident label. A full exit lane alone is not a through queue.
@@ -2915,13 +2921,13 @@ function createLegacyTrafficScenario(data){
     if(k<0||k>=edge.n)return false;
     const {count,storage}=throughOccupancy(edge,k);
     return count>=.15&&count/Math.max(.001,storage)>=.23&&
-      routingCellSpeed(edge,k)<=65;
+      observedRoutingSpeed(edge,k)<=65;
   }
   function routingCellLoss(edge,k,metres){
     if(!routingCellQueued(edge,k))return 0;
-    const snapshot=Math.max(0,metres*.06*(1/routingCellSpeed(edge,k)-1/edge.freeKmh));
+    const snapshot=Math.max(0,metres*.06*(1/observedRoutingSpeed(edge,k)-1/edge.freeKmh));
     const predicted=edge.predictedThroughLoss[k];
-    return predicted>0?Math.min(snapshot,predicted*metres/edge.cellLength):snapshot;
+    return predicted>=0?Math.min(snapshot,predicted*metres/edge.cellLength):snapshot;
   }
   function routingPhysicalBands(edge,start=0,end=edge.lengthM){
     const bands=[];
@@ -5092,13 +5098,14 @@ function createLegacyTrafficScenario(data){
       // Event routing has its own destination cohorts; do not superimpose
       // ordinary lane commitments where the actual route must be replanned.
       const legalTurns=edge.linksFrom[k].filter(t=>!blockedMovement(edge,t));
+      const localVoluntary=branches.some(t=>localTerminal(edges[t.to])&&localChoiceAtExit(edge,t)>0);
+      const closureDecision=anyClosureActive?closureForkDecision(edge,k,legalTurns,true):null;
       const rerouting=!!motorwayChoice(edge,k,moves)||!!interchangeTransferChoice(edge,k,moves)||branches.some(t=>
-        blockedMovement(edge,t)||designatedTransfers.has(edge.index+":"+t.to)||
-        localTerminal(edges[t.to])&&localChoiceAtExit(edge,t)>0)||
-        anyClosureActive&&closureForkDecision(edge,k,legalTurns,true).closureDecision>0||
+        blockedMovement(edge,t)||designatedTransfers.has(edge.index+":"+t.to))||
+        !!closureDecision?.mandatory||
         cells.some(c=>c.edge.divertStock[c.k]>1e-9||c.edge.routeStock[c.k]);
       if(rerouting){if(fork.active)for(const c of cells)clearTurnWaiting(c.edge,c.k);fork.active=false;continue;}
-      releaseVoluntaryWaiting(edge,k,new Set(shares.keys()));
+      if(!localVoluntary&&!closureDecision?.closureDecision)releaseVoluntaryWaiting(edge,k,new Set(shares.keys()));
       fork.active=true;
       const weights=moves.map(t=>({key:cellKey(t.to,t.toCell),weight:t.weight*(edges[t.to].kind==="ramp"&&localTerminal(edges[t.to])?localTurnScale(edge):1)}));
       const sum=weights.reduce((n,t)=>n+t.weight,0);
