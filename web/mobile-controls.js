@@ -45,8 +45,8 @@
     const speed=Number(group.meanKmh??group.worstKmh),known=Number.isFinite(speed);
     // A queue can contain one stopped cell and kilometres of moving traffic.
     // The overall label matches its displayed average, not its minimum.
-    const severity=group.standstill===true?"standstill":!known||speed<=30?"jam":"slow";
-    const states={slow:["Stockender Verkehr","#efae47"],jam:["Stau / Stop-and-Go","#e34f56"],standstill:["Stillstand","#a85169"]};
+    const severity=group.standstill===true||known&&speed<=10?"standstill":!known||speed<=30?"jam":"slow";
+    const states={slow:["Stockender Verkehr","#efae47"],jam:["Stau / Stop-and-Go","#e34f56"],standstill:[group.standstill===true?"Stillstand":"Stau / Kriechverkehr","#a85169"]};
     const [state,color]=states[severity];
     const signedDestination=road.kind==="ramp"&&road.name?.includes("→")?road.name.split("→").at(-1).trim():null;
     const destination=road.routeDestination||road.destination||signedDestination||directionNames[road.direction];
