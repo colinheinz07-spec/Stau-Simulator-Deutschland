@@ -45,8 +45,8 @@
     const speed=Number(group.meanKmh??group.worstKmh),known=Number.isFinite(speed);
     // A queue can contain one stopped cell and kilometres of moving traffic.
     // The overall label matches its displayed average, not its minimum.
-    const severity=!known?"jam":speed<=10?"standstill":speed<=30?"jam":"slow";
-    const states={slow:["Stockender Verkehr","#efae47"],jam:["Stau / Stop-and-Go","#e34f56"],standstill:["Stillstand / Kriechverkehr","#a85169"]};
+    const severity=group.standstill===true?"standstill":!known||speed<=30?"jam":"slow";
+    const states={slow:["Stockender Verkehr","#efae47"],jam:["Stau / Stop-and-Go","#e34f56"],standstill:["Stillstand","#a85169"]};
     const [state,color]=states[severity];
     const signedDestination=road.kind==="ramp"&&road.name?.includes("→")?road.name.split("→").at(-1).trim():null;
     const destination=road.routeDestination||road.destination||signedDestination||directionNames[road.direction];
@@ -70,7 +70,7 @@
       ref,severity,state,color,length:km+" km",
       delay:delayText??"Nicht berechenbar",
       shortDelay:delayText??"Zeit offen",
-      speed:known?(group.delayLowerBound?"≤ ":"")+Math.round(speed)+" km/h":"–"};
+      speed:group.standstill===true?"0 km/h":known?(speed>0&&speed<1?"unter 1":Math.max(1,Math.round(speed)))+" km/h":"–"};
   }
   function describeFlow(activity){
     if(!activity?.reachable)return "Nicht mit Modellquellen verbunden";
@@ -82,10 +82,10 @@
   function renderJams(groups,roadFor,focus){
     const list=$("jam-list"),count=$("jam-count");
     if(!list||!count)return;
-    const sorted=[...groups].sort((a,b)=>b.delayMin-a.delayMin);
+    const sorted=[...groups].sort((a,b)=>(b.routingDelayMin??b.delayMin??0)-(a.routingDelayMin??a.delayMin??0));
     count.textContent=String(sorted.length);
     const views=sorted.map(g=>describeJam(g,roadFor(g.edgeId,g.offsetM,g)||{}));
-    const key=JSON.stringify(sorted.map((g,i)=>[g.edgeId,Math.round(g.offsetM),g.startEdgeId,g.endEdgeId,g.startOffsetM,g.endOffsetM,Math.round(g.lengthM/100),g.delayMin===null?null:Math.round(g.delayMin),g.delayLowerBound,Math.round(g.meanKmh??g.worstKmh),Math.round(g.worstKmh),g.worstKmh<=10?0:g.worstKmh<=30?1:2,Math.round(g.routeDelayMin??0),g.routeDelayLowerBound,views[i].title,views[i].location,views[i].cause,views[i].bottleneck]));
+    const key=JSON.stringify(sorted.map((g,i)=>[g.edgeId,Math.round(g.offsetM),g.startEdgeId,g.endEdgeId,g.startOffsetM,g.endOffsetM,Math.round(g.lengthM/100),g.delayMin===null?null:Math.round(g.delayMin),g.delayLowerBound,Math.round(g.meanKmh??g.worstKmh),Math.round(g.worstKmh),views[i].severity,Math.round(g.routeDelayMin??0),g.routeDelayLowerBound,views[i].title,views[i].location,views[i].cause,views[i].bottleneck]));
     if(list.dataset.signature===key)return;
     list.dataset.signature=key;
     list.replaceChildren();
