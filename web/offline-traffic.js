@@ -64,8 +64,8 @@ const BASELINE_FOUR_WAYS=new Set([
 const verifiedBaselineLanes=way=>BASELINE_FOUR_WAYS.has(way)?4:BASELINE_THREE_WAYS.has(way)?3:null;
 const isLegacyService=row=>row[1]==="ramp"&&(REST.test(row[5]||"")||
   LEGACY_SERVICE_WAYS.has(Number(row[6])));
-// A vehicle creeping at 1–10 km/h is moving, not stationary.
-const colourForSpeed=(s,stopped=false)=>s>65?"free":s>30?"slow":stopped&&s<=.1?"standstill":"jam";
+// Dark red is a speed band, not proof of stationary traffic.
+const colourForSpeed=s=>s>65?"free":s>30?"slow":s>10?"jam":"standstill";
 // Predict clearance from queue inventory and measured discharge. A short
 // stop in a wave must not imply that every car crawls the entire distance
 // at the same instantaneous speed. When discharge is unknown, the estimate
@@ -156,6 +156,13 @@ function trafficOperatingState(density,merge=0,mainline=true){
 const receivingWave=(density,mainline)=>mainline?22-4*clamp01((density-.25)/.30):22;
 // Delayed recovery of discharge headway after real braking. Driven by the
 // measured traffic state, not a clock/random pattern painted on the map.
+// Relax the driving intention, not the measured flow or receiving limit.
+// A real obstacle still blocks immediately. Acceleration is gradual and
+// upstream braking is driven by actual downstream conditions.
+function relaxDrivingSpeed(previous,target,dt){
+  const tau=target<previous?10:18;
+  return previous+(target-previous)*(1-Math.exp(-dt/tau));
+}
 function brakingMemory(previous,density,speed,free,dt){
   const pressure=clamp01((density-.28)/.35)*clamp01((.70-speed/free)/.55);
   const tau=pressure>previous?12:45;
@@ -386,6 +393,7 @@ function createLegacyTrafficScenario(data){
       predictedThroughLoss:new Float64Array(count).fill(-1),
       cellIncomingVph:new Float64Array(count),
       cellMotion:new Float64Array(count),
+      desiredKmh:new Float64Array(count).fill(row[1]==="ramp"?75:120),
       cellCapacityVph:new Float64Array(count).fill(lanes*(1800)),
       cellReceivingVph:new Float64Array(count).fill(lanes*(1800)),
       links:[],linksFrom:Array.from({length:count},()=>[]),
@@ -1911,7 +1919,7 @@ function createLegacyTrafficScenario(data){
         const congested=count>=Math.min(observedFloor,Math.max(.15,physicalStorage*.07))&&
           (fraction>.30||physicalOccupancy>.22&&measured<=45||
             physicalOccupancy>.12&&measured<=15);
-        const color=congested?colourForSpeed(measured,edge.zeroFlowAge[k]>=60):"free";
+        const color=congested?colourForSpeed(measured):"free";
         if(color!=="free"){
           // Evacuating/trapped stock still exists physically, but the
           // closed part has no publicly traversable queue or travel ETA.
@@ -1930,9 +1938,9 @@ function createLegacyTrafficScenario(data){
             previous.speedKmh=(oldLength+length)*60/1000/previous.travelMin;
             previous.worstKmh=Math.min(previous.worstKmh,measured);
             previous.delayLowerBound ||= measured<1;
-            previous.stoppedM+=(color==="standstill"?length:0);
+            previous.stoppedM+=(measured<=.1&&edge.zeroFlowAge[k]>=60?length:0);
           }else bands.push({fromM:lo,toM:hi,color,speedKmh:Math.max(1,measured),
-            worstKmh:measured,travelMin:travel,delayLowerBound:measured<1,stoppedM:color==="standstill"?length:0});
+            worstKmh:measured,travelMin:travel,delayLowerBound:measured<1,stoppedM:measured<=.1&&edge.zeroFlowAge[k]>=60?length:0});
           }
         }
       }
@@ -2326,7 +2334,7 @@ function createLegacyTrafficScenario(data){
     for(const edge of edges){
       edge.stock.fill(0);edge.entryStock.fill(0);edge.divertStock.fill(0);edge.bypassStock.fill(0);edge.routeStock.fill(null);edge.turnStock.fill(null);edge.voluntaryWaiting.fill(null);edge.turnWillingness.fill(0);edge.screenedStock.fill(null);
       edge.backlog=0;edge.backlogWillingness=0;edge.speed=edge.freeKmh;
-      edge.cellFlowSpeeds.fill(edge.freeKmh);edge.brakeMemory.fill(0);edge.platoonProgress.fill(0);
+      edge.cellFlowSpeeds.fill(edge.freeKmh);edge.desiredKmh.fill(edge.freeKmh);edge.brakeMemory.fill(0);edge.platoonProgress.fill(0);
       edge.cellSpeedMovement.fill(0);edge.cellSpeedExposure.fill(0);
       edge.branchSpeed.fill(edge.freeKmh);edge.branchMovement.fill(0);edge.branchExposure.fill(0);
       edge.cellThroughVph.fill(0);edge.cellIncomingVph.fill(0);edge.queueAge.fill(0);edge.zeroFlowAge.fill(0);edge.predictedThroughLoss.fill(-1);
@@ -4997,7 +5005,7 @@ function createLegacyTrafficScenario(data){
         // standstill queue to full free-flow service after event removal.
         // 5–10% loss is a model assumption, not a measured regional factor.
         const density=stock[k]/Math.max(.001,storageAt(edge,k));
-        const restartFactor=density>.60?.96:density>.42?.98:1;
+        const restartFactor=1-.03*clamp01((density-.42)/.30);
         // Actual speed/occupancy trigger a transient headway penalty. Low
         // density clears it; no periodic arbitrary speed oscillations.
         edge.brakeMemory[k]=brakingMemory(edge.brakeMemory[k],density,
@@ -5021,14 +5029,19 @@ function createLegacyTrafficScenario(data){
         const platoon=clamp01((density-.23)/.30)*
           clamp01((.80-edge.cellFlowSpeeds[k]/edge.freeKmh)/.55);
         const groupPhase=platoon>0?Math.sin(edge.platoonProgress[k]*Math.PI*2):0;
-        const headway=1-.14*platoon*(.5+.5*groupPhase);
-        const operatingFactor=state.capacityFactor*restartFactor*lowSpeed*headway*(1-.05*edge.brakeMemory[k]);
-        const cap=open*edge.capacityPerLane*restriction*operatingFactor*dt/3600;
+        const headway=1-.08*platoon*(.5+.5*groupPhase);
+        // Lane loss and the low speed/headway limit constrain the SAME
+        // service. Do not multiply both penalties again at a merge.
+        const operatingFactor=Math.max(.82,state.capacityFactor*restartFactor*headway*(1-.025*edge.brakeMemory[k]));
+        const cap=open*edge.capacityPerLane*Math.min(restriction,lowSpeed)*operatingFactor*dt/3600;
         // Dense cells cannot discharge at free-flow speed merely because
         // downstream room temporarily opens. Keep a nonzero restart speed
         // so a fully occupied cell can recover when its downstream opens.
-        const denseSpeed=density<=.45?1:Math.max(.08,1-.92*Math.pow(clamp01((density-.45)/.55),1.5));
-        const moving=Math.min(1,(permitted*state.speedFactor*denseSpeed/3.6)*dt/edge.cellLength);
+        // The downstream supply already enforces the congested branch of
+        // the fundamental diagram. A second density-to-speed collapse
+        // throttled a dense queue even when a gap opened ahead.
+        const targetSpeed=permitted*state.speedFactor*(1-.18*clamp01((density-.45)/.55));
+        const moving=Math.min(1,Math.min(permitted,Math.max(targetSpeed,edge.desiredKmh[k]))/3.6*dt/edge.cellLength);
         // Block receiving at the first closure cell, but let already-present
         // vehicles discharge through the closed section's downstream cells.
         const evacuating=local.some(x=>x.event.kind==="closure");
@@ -5044,7 +5057,7 @@ function createLegacyTrafficScenario(data){
           (accident?(openIncident===1?.69:.79):
             worksite?(openIncident===1?.80:.90):.87):1;
         const transferCapacity=evacuating?
-          openIncident*edge.capacityPerLane*incidentFactor*operatingFactor*dt/3600:cap;
+          openIncident*edge.capacityPerLane*Math.min(incidentFactor,lowSpeed)*operatingFactor*dt/3600:cap;
         edge.cellCapacityVph[k]=cap*3600/dt;
         edge.cellMotion[k]=moving;
         s[k]=Math.min(stock[k],transferCapacity,stock[k]*moving);
@@ -5053,7 +5066,7 @@ function createLegacyTrafficScenario(data){
         // downstream traffic, even when the dense receiving branch (rather
         // than lane service) limits the flow. This propagates upstream via
         // the conserved cell movements; its average wave speed is unchanged.
-        const wave=Math.min(1,(receivingWave(density,edge.kind==="mainline")*(1+.24*platoon*groupPhase)/3.6)*dt/edge.cellLength);
+        const wave=Math.min(1,(receivingWave(density,edge.kind==="mainline")*(1+.10*platoon*groupPhase)/3.6)*dt/edge.cellLength);
         r[k]=blockedAtGate?0:Math.min(room,transferCapacity,room*wave);
         edge.cellReceivingVph[k]=r[k]*3600/dt;
       }
@@ -5064,16 +5077,26 @@ function createLegacyTrafficScenario(data){
     // never lose their stock and the receiving limit still applies.
     for(const edge of edges)for(let k=0;k<edge.n;k++){
       const move=brakeSuccessors[edge.index][k];
-      if(!move||edge.stock[k]<.1)continue;
-      const next=edges[move.to],n=move.toCell;
-      const density=next.stock[n]/Math.max(.001,storageAt(next,n));
-      const restriction=next.cellCapacityVph[n]/(lanesAt(next,n)*next.capacityPerLane);
-      let target=next.freeKmh;
-      if(density>.23)target=Math.min(target,next.cellFlowSpeeds[n]);
-      if(restriction<.75)target=Math.min(target,next.freeKmh*Math.max(.20,restriction));
-      const distance=Math.max(15,edge.cellLength*.50);
-      const approach=Math.sqrt((target/3.6)**2+2*.8*distance)*3.6;
-      const motion=Math.min(edge.cellMotion[k],approach/3.6*dt/edge.cellLength);
+      const densityHere=edge.stock[k]/Math.max(.001,storageAt(edge,k));
+      const localTarget=edge.freeKmh*trafficOperatingState(densityHere,0,edge.kind==="mainline").speedFactor*(1-.18*clamp01((densityHere-.45)/.55));
+      let target=localTarget;
+      if(move&&edge.stock[k]>=.1){
+        const next=edges[move.to],n=move.toCell;
+        const density=next.stock[n]/Math.max(.001,storageAt(next,n));
+        const restriction=next.cellCapacityVph[n]/(lanesAt(next,n)*next.capacityPerLane);
+        let downstream=next.freeKmh;
+        // Respond progressively to a real occupied queue; avoid treating
+        // each isolated low-speed sample as a new upstream obstruction.
+        if(density>.23){
+          const pressure=clamp01((density-.23)/.25);
+          downstream-=pressure*(downstream-Math.min(downstream,next.cellFlowSpeeds[n]));
+        }
+        if(restriction<.75)downstream=Math.min(downstream,next.freeKmh*Math.max(.20,restriction));
+        const distance=Math.max(15,edge.cellLength*.50);
+        target=Math.min(target,Math.sqrt((downstream/3.6)**2+2*.8*distance)*3.6);
+      }
+      edge.desiredKmh[k]=edge.stock[k]<.1?localTarget:relaxDrivingSpeed(edge.desiredKmh[k],target,dt);
+      const motion=Math.min(edge.cellMotion[k],edge.desiredKmh[k]/3.6*dt/edge.cellLength);
       edge.cellMotion[k]=motion;send[edge.index][k]=Math.min(send[edge.index][k],edge.stock[k]*motion);
     }
     // One simultaneous allocation for every motorway cell face and OSM
