@@ -64,7 +64,20 @@ const BASELINE_FOUR_WAYS=new Set([
 const verifiedBaselineLanes=way=>BASELINE_FOUR_WAYS.has(way)?4:BASELINE_THREE_WAYS.has(way)?3:null;
 const isLegacyService=row=>row[1]==="ramp"&&(REST.test(row[5]||"")||
   LEGACY_SERVICE_WAYS.has(Number(row[6])));
-const colourForSpeed=s=>s>65?"free":s>30?"slow":s>10?"jam":"standstill";
+// A vehicle creeping at 1–10 km/h is moving, not stationary.
+const colourForSpeed=(s,stopped=false)=>s>65?"free":s>30?"slow":stopped&&s<=.1?"standstill":"jam";
+// Predict clearance from queue inventory and measured discharge. A short
+// stop in a wave must not imply that every car crawls the entire distance
+// at the same instantaneous speed. When discharge is unknown, the estimate
+// is a routing pressure only; do not present it as a guaranteed arrival ETA.
+function queueClearanceEstimate(vehicles,freeMin,observedVph,nominalVph,ageSeconds){
+  const reference=Math.max(1,nominalVph),observed=Math.max(0,observedVph);
+  const uncertain=observed<reference*.15;
+  const service=Math.max(reference*.15,observed);
+  const clear=Math.max(0,vehicles*60/service-freeMin);
+  const pressure=uncertain?Math.max(clear,Math.max(0,ageSeconds)/60):clear;
+  return {delay:pressure,uncertain};
+}
 const coord=p=>p.map(n=>Number(n).toFixed(7)).join(",");
 const lengthM=pts=>{
   let length=0;
@@ -369,6 +382,8 @@ function createLegacyTrafficScenario(data){
       platoonProgress:new Float64Array(count),
       // Two-minute actual throughput per cell, including internal merges.
       cellThroughVph:new Float64Array(count),
+      queueAge:new Float64Array(count),zeroFlowAge:new Float64Array(count),
+      predictedThroughLoss:new Float64Array(count),
       cellIncomingVph:new Float64Array(count),
       cellMotion:new Float64Array(count),
       cellCapacityVph:new Float64Array(count).fill(lanes*(1800)),
@@ -1896,7 +1911,7 @@ function createLegacyTrafficScenario(data){
         const congested=count>=Math.min(observedFloor,Math.max(.15,physicalStorage*.07))&&
           (fraction>.30||physicalOccupancy>.22&&measured<=45||
             physicalOccupancy>.12&&measured<=15);
-        const color=congested?colourForSpeed(measured):"free";
+        const color=congested?colourForSpeed(measured,edge.zeroFlowAge[k]>=60):"free";
         if(color!=="free"){
           // Evacuating/trapped stock still exists physically, but the
           // closed part has no publicly traversable queue or travel ETA.
@@ -1915,8 +1930,9 @@ function createLegacyTrafficScenario(data){
             previous.speedKmh=(oldLength+length)*60/1000/previous.travelMin;
             previous.worstKmh=Math.min(previous.worstKmh,measured);
             previous.delayLowerBound ||= measured<1;
+            previous.stoppedM+=(color==="standstill"?length:0);
           }else bands.push({fromM:lo,toM:hi,color,speedKmh:Math.max(1,measured),
-            worstKmh:measured,travelMin:travel,delayLowerBound:measured<1});
+            worstKmh:measured,travelMin:travel,delayLowerBound:measured<1,stoppedM:color==="standstill"?length:0});
           }
         }
       }
@@ -1943,7 +1959,7 @@ function createLegacyTrafficScenario(data){
           queues.add(band.group);lowerBound ||= band.group.delayLowerBound;
           for(let k=Math.floor(lo/road.cellLength);k<road.n&&k*road.cellLength<hi;k++){
             const length=Math.max(0,Math.min(hi,(k+1)*road.cellLength)-Math.max(lo,k*road.cellLength));
-            total+=Math.max(0,length*.06*(1/routingCellSpeed(road,k)-1/road.freeKmh));
+            total+=routingCellLoss(road,k,length);
           }
         }
         metres+=road.lengthM-from;
@@ -1965,6 +1981,7 @@ function createLegacyTrafficScenario(data){
     routingQueueBands.clear();
     severeQueueSegments.clear();
     navigationQueueBands.clear();
+    for(const edge of edges)edge.predictedThroughLoss.fill(0);
     const pieces=[],perEdge=new Map();
     for(const edge of edges){
       const local=[];
@@ -1978,9 +1995,10 @@ function createLegacyTrafficScenario(data){
           last.toM=band.toM;last.delayMin+=delay;last.travelMin+=travelMin;last.freeMin+=freeMin;
           last.worstKmh=Math.min(last.worstKmh,band.worstKmh??band.speedKmh);
           last.delayLowerBound ||= band.delayLowerBound;
+          last.stoppedM+=band.stoppedM||0;
         }else{
           const item={index:pieces.length,edgeId:edge.id,fromM:band.fromM,
-            toM:band.toM,delayMin:delay,travelMin,freeMin,worstKmh:band.worstKmh??band.speedKmh,delayLowerBound:band.delayLowerBound};
+            toM:band.toM,delayMin:delay,travelMin,freeMin,worstKmh:band.worstKmh??band.speedKmh,delayLowerBound:band.delayLowerBound,stoppedM:band.stoppedM||0};
           pieces.push(item);local.push(item);
         }
       }
@@ -2019,9 +2037,56 @@ function createLegacyTrafficScenario(data){
       g.lengthM+=len;g.delayMin+=piece.delayMin;g.travelMin+=piece.travelMin;g.freeMin+=piece.freeMin;
       g.worstKmh=Math.min(g.worstKmh,piece.worstKmh);
       g.delayLowerBound ||= piece.delayLowerBound;
+      g.stoppedM=(g.stoppedM||0)+piece.stoppedM;
       if(len>g.longestM){
         g.longestM=len;g.edgeId=piece.edgeId;
         g.offsetM=(piece.fromM+piece.toM)/2;
+      }
+    }
+    for(const g of groups.values()){
+      const members=new Set(g.segments.map(p=>p.edgeId));
+      const heads=g.segments.filter(p=>{
+        const road=byId.get(p.edgeId);
+        return p.toM<road.lengthM-.02||!road.next.some(t=>edges[t.to].kind===road.kind&&edges[t.to].ref===road.ref&&members.has(edges[t.to].id));
+      });
+      if(heads.length!==1)continue;
+      const head=heads[0],road=byId.get(head.edgeId),k=Math.max(0,Math.min(road.n-1,Math.ceil(head.toM/road.cellLength)-1));
+      const isExit=road.kind==="mainline"&&exitBacklogAtHead(road,head.toM);
+      const effectiveLength=Math.max(road.cellLength,road.freeKmh*5/3.6);
+      const nominal=lanesAt(road,k)*road.capacityPerLane;
+      const through=throughOccupancy(road,k);
+      const branchCount=Math.max(0,road.stock[k]-through.count);
+      const separateExit=isExit&&branchCount>.1&&road.branchExposure[k]>.1;
+      const observed=separateExit?road.branchMovement[k]*1000/effectiveLength:road.cellThroughVph[k];
+      const reference=separateExit?Math.max(300,nominal*(1-through.storage/Math.max(.001,storageAt(road,k)))):nominal;
+      let inventory=0,throughInventory=0,age=0,throughAge=0;
+      const cells=[];
+      for(const p of g.segments){
+        const e=byId.get(p.edgeId);
+        for(let i=Math.floor(p.fromM/e.cellLength);i<e.n&&i*e.cellLength<p.toM;i++){
+          const length=Math.max(0,Math.min(p.toM,(i+1)*e.cellLength)-Math.max(p.fromM,i*e.cellLength));
+          if(!(length>0))continue;
+          const part=length/e.cellLength,v=visualCellState(e,i),t=throughOccupancy(e,i);
+          const count=v.vehicles*part,throughCount=routingCellQueued(e,i)?t.count*part:0;
+          inventory+=count;throughInventory+=throughCount;
+          age=Math.max(age,e.queueAge[i]);
+          if(throughCount>0)throughAge=Math.max(throughAge,e.queueAge[i]);
+          cells.push({e,i,length,count,throughCount});
+        }
+      }
+      const estimate=queueClearanceEstimate(inventory,g.freeMin,observed,reference,age);
+      const raw=g.delayMin;
+      // The instantaneous travel projection is retained as a ceiling, not
+      // an amplifier. For sustained zero discharge report unknown ETA.
+      g.delayMin=Math.min(raw,estimate.delay);
+      g.etaUncertain=estimate.uncertain&&age>=120;
+      g.delayLowerBound=false;
+      const throughObserved=road.cellSpeedMovement[k]*1000/effectiveLength;
+      const throughReference=Math.max(1,nominal*through.storage/Math.max(.001,storageAt(road,k)));
+      const throughEstimate=queueClearanceEstimate(throughInventory,g.freeMin,throughObserved,throughReference,throughAge);
+      const throughDelay=throughInventory>0?Math.min(raw,throughEstimate.delay):0;
+      for(const c of cells)if(c.throughCount>0){
+        c.e.predictedThroughLoss[c.i]+=throughDelay*c.throughCount/throughInventory;
       }
     }
     return [...groups.values()].filter(g=>g.delayMin>=.5&&(g.delayMin>=45||g.lengthM>=350||
@@ -2069,6 +2134,7 @@ function createLegacyTrafficScenario(data){
         const tail=origins.length===1?origins[0]:null;
         const {longestM,segments,travelMin,freeMin,...publicGroup}=g;
         publicGroup.meanKmh=Number.isFinite(travelMin)&&travelMin>0?g.lengthM/1000*60/travelMin:0;
+        publicGroup.standstill=(g.stoppedM||0)>=g.lengthM*.95;
         publicGroup.routingDelayMin=g.delayMin;
         const travelDelay=travelMin-freeMin;
         // The queue itself has a measured snapshot travel time independent
@@ -2080,7 +2146,7 @@ function createLegacyTrafficScenario(data){
         const noDischarge=travelDelay>=240&&headRoad&&
           headRoad.cellThroughVph[headCell]<30&&
           (Number.isFinite(closureDistanceAhead(headRoad,head.toM,Infinity))||fullBlockAhead(headRoad,head.toM));
-        publicGroup.delayMin=Number.isFinite(travelDelay)&&!noDischarge?Math.max(0,travelDelay):null;
+        publicGroup.delayMin=Number.isFinite(g.delayMin)&&!g.etaUncertain&&!noDischarge?Math.max(0,g.delayMin):null;
         if(head){
           publicGroup.endEdgeId=head.edgeId;
           publicGroup.endOffsetM=head.toM;
@@ -2263,7 +2329,7 @@ function createLegacyTrafficScenario(data){
       edge.cellFlowSpeeds.fill(edge.freeKmh);edge.brakeMemory.fill(0);edge.platoonProgress.fill(0);
       edge.cellSpeedMovement.fill(0);edge.cellSpeedExposure.fill(0);
       edge.branchSpeed.fill(edge.freeKmh);edge.branchMovement.fill(0);edge.branchExposure.fill(0);
-      edge.cellThroughVph.fill(0);edge.cellIncomingVph.fill(0);
+      edge.cellThroughVph.fill(0);edge.cellIncomingVph.fill(0);edge.queueAge.fill(0);edge.zeroFlowAge.fill(0);edge.predictedThroughLoss.fill(0);
       for(let k=0;k<edge.n;k++)edge.cellCapacityVph[k]=edge.cellReceivingVph[k]=edge.capacityPerLane*lanesAt(edge,k);
       edge.lastProfileMinute=-1;edge.profileFactor=0;
       edge.enteredVph=0;edge.departedVph=0;edge.lastInventoryChange=0;edge.lastBalanceResidual=0;
@@ -2636,7 +2702,7 @@ function createLegacyTrafficScenario(data){
         if(metres<=0)continue;
         const {count,storage}=throughOccupancy(current,i);
         const v=Math.max(1,measuredCellSpeed(current,i,count,storage));
-        delay+=Math.max(0,metres/1000*60*(1/v-1/current.freeKmh));
+        delay+=routingCellLoss(current,i,metres);
         distance+=metres;
       }
       const next=current.next.filter(x=>{
@@ -2853,7 +2919,9 @@ function createLegacyTrafficScenario(data){
   }
   function routingCellLoss(edge,k,metres){
     if(!routingCellQueued(edge,k))return 0;
-    return Math.max(0,metres*.06*(1/routingCellSpeed(edge,k)-1/edge.freeKmh));
+    const snapshot=Math.max(0,metres*.06*(1/routingCellSpeed(edge,k)-1/edge.freeKmh));
+    const predicted=edge.predictedThroughLoss[k];
+    return predicted>0?Math.min(snapshot,predicted*metres/edge.cellLength):snapshot;
   }
   function routingPhysicalBands(edge,start=0,end=edge.lengthM){
     const bands=[];
@@ -2883,7 +2951,7 @@ function createLegacyTrafficScenario(data){
         const speed=routingCellSpeed(current,k);
         if(count>=Math.max(2,current.lanes*1.2)&&count/Math.max(.001,storage)>.23&&speed<=65){
           if(gap>0&&delay>0&&exitBacklogAtHead(current,(k+1)*current.cellLength))break outer;
-          delay+=Math.max(0,metres*.06*(1/speed-1/current.freeKmh));gap=0;
+          delay+=routingCellLoss(current,k,metres);gap=0;
         }else if((gap+=metres)>600)break outer;
       }
       let predecessors=incomingTurns[current.index].filter(({from,turn})=>
@@ -3496,9 +3564,8 @@ function createLegacyTrafficScenario(data){
   // head: the latter can disappear when the queue joins another congested AS.
   // Count a spillback on motorway cells, not the off-ramp itself.
   function mainlineNavigationLoss(road,k,metres){
-    const through=routingCellLoss(road,k,metres),v=visualCellState(road,k);
-    if(v.vehicles<.15||v.fraction<.12||v.speed>65)return through;
-    return Math.max(through,metres*.06*Math.max(0,1/Math.max(1,v.speed)-1/road.freeKmh));
+    // A queued exit lane alone is not travel delay for through traffic.
+    return routingCellLoss(road,k,metres);
   }
   function physicalApproachQueueDelay(road,offset,later){
     let current=road,from=offset,delay=0,best=0,gap=0,passedLater=false;
@@ -5769,6 +5836,10 @@ function createLegacyTrafficScenario(data){
         if(after < -1e-7||after>storageAt(edge,k)+1e-6)
           throw Error("Ungültiger Fahrzeugbestand auf "+edge.id);
         edge.stock[k]=Math.max(0,after);
+        const occupied=edge.stock[k]>=.3&&edge.stock[k]/Math.max(.001,storageAt(edge,k))>.20;
+        const actualSpeed=before>.1?sent*Math.max(edge.cellLength,edge.freeKmh*dt/3.6)*3.6/(dt*before):edge.freeKmh;
+        edge.queueAge[k]=occupied&&edge.cellFlowSpeeds[k]<65?edge.queueAge[k]+dt:Math.max(0,edge.queueAge[k]-2*dt);
+        edge.zeroFlowAge[k]=occupied&&actualSpeed<=.1?edge.zeroFlowAge[k]+dt:0;
         inventoryChange+=edge.stock[k]-before;
         const entry=edge.entryStock[k]+entryDelta[j][k];
         if(entry< -1e-6||entry>edge.stock[k]+1e-6)throw Error("Auffahrtsbestand verletzt: "+edge.id);
@@ -5942,7 +6013,7 @@ function createLegacyTrafficScenario(data){
     sourceIds:()=>sources.map(x=>x.id),
     normalizedReversedWays:()=>[...reversedWays],
     migrateLegacyEvent,restoreEvent,
-    diversionShare,wideDiversionShare,lengthDiversionShare,additionalDiversionShare,
+    diversionShare,wideDiversionShare,lengthDiversionShare,additionalDiversionShare,queueClearanceEstimate,
     remainingDiversionShare:(stock,groups,q)=>remainingDiversionShare(stock,new Map(groups),q),
     routingQueueLength:(id,offsetM=0)=>byId.has(id)?routingQueueLength(byId.get(id),offsetM):0,
     queueAtExit:(id,offsetM=0)=>byId.has(id)&&queueAtExit(byId.get(id),offsetM),
