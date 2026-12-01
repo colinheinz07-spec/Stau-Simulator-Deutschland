@@ -323,7 +323,7 @@ function drawJamCallouts(rendered,byId,showMap=true){
     label.style.setProperty("--severity",view?.color||"#e34f56");
     const title=document.createElement("strong");
     title.textContent=(view?.mapTitle||(view?.ref||edge.motorwayRef||"Autobahn")+(view?.destination?" → "+view.destination:""))+" · "+
-      (view?.severity==="slow"?"Stockend":view?.severity==="standstill"?"Stillstand":"Stau");
+      (view?.severity==="slow"?"Stockend":view?.state==="Stillstand"?"Stillstand":"Stau");
     const metrics=document.createElement("span");
     metrics.textContent=(view?.length||((g.lengthM/1000).toFixed(1)+" km"))+" · "+
       (view?.shortDelay||(Number.isFinite(g.delayMin)?"+"+Math.max(1,Math.round(g.delayMin))+" min":"Zeit offen"));
