@@ -3462,6 +3462,15 @@ function createLegacyTrafficScenario(data){
   // to leave at the current AS. Follow the directed motorway up to the
   // NEXT lawful local exit and check the actual mapped queue's tail.
   // A saturated off-ramp alone does not close its motorway continuation.
+  // A downstream AS with a backed-up entrance to its off-ramp is not
+  // a freely reachable escape just because the through lanes can move.
+  // This is a physical occupancy/speed test, not a diversion percentage.
+  function exitSpillback(exit){
+    if(!exit)return false;
+    const ramp=edges[exit.first],k=0;
+    return !!ramp&&ramp.stock[k]>=.55*storageAt(ramp,k)&&
+      measuredCellSpeed(ramp,k,ramp.stock[k],storageAt(ramp,k))<=30;
+  }
   function hasClearLaterExit(road,offset,includeThroughQueue=false){
     const stamp=exposureEpoch+":"+Math.floor(elapsed/60);
     if(clearExitStamp!==stamp){clearExitMemo.clear();clearExitStamp=stamp;}
@@ -3469,7 +3478,7 @@ function createLegacyTrafficScenario(data){
     if(clearExitMemo.has(key))return clearExitMemo.get(key);
     const later=firstLocalExit(road,offset+.06);
     let result=false;
-    if(later){
+    if(later&&!exitSpillback(later)){
       let current=road,start=offset;const seen=new Set();
       while(current&&!seen.has(current.id)){
         seen.add(current.id);
@@ -3592,6 +3601,14 @@ function createLegacyTrafficScenario(data){
     return routingCellLoss(road,k,metres);
   }
   function physicalApproachQueueDelay(road,offset,later){
+    // A saturated downstream AS cannot cut the original queue's routing
+    // signal off. Continue to the next usable local decision on this road.
+    // Only observed through-lane losses contribute, not off-ramp waiting.
+    const skipped=new Set();
+    while(later&&exitSpillback(later)&&!skipped.has(later.first)){
+      skipped.add(later.first);
+      later=nextDistinctLocalExit(later.road,later.metre);
+    }
     let current=road,from=offset,delay=0,best=0,gap=0,passedLater=false;
     const seen=new Set();
     while(current&&!seen.has(current.id)&&seen.size<1200){
@@ -3611,7 +3628,14 @@ function createLegacyTrafficScenario(data){
           if(loss>0){delay+=loss;best=Math.max(best,delay);gap=0;}
           else if(delay>0){
             gap+=b-a;
-            if(gap>600){if(passedLater)return best;delay=0;gap=0;}
+            if(gap>600){
+              if(passedLater)return best;
+              // Between backed-up escapes, a moving gap must not erase the
+              // previous observed mainline delay. A free later AS still ends
+              // the ordinary approach decision as before.
+              if(!skipped.size)delay=0;
+              gap=0;
+            }
           }
           if(best>=285)return best;
         }
@@ -3719,21 +3743,25 @@ function createLegacyTrafficScenario(data){
   function localDiversionShare(road,offset,observed,plan){
     if(!plan&&(!closureFingerprint||!Number.isFinite(closureDistanceAhead(road,offset,Infinity))))return 0;
     if(!Number.isFinite(observed))return 0;
-    if(hasClearLaterExit(road,offset,true))return 0;
-    // Once a later exit remains physically available, compare the leg to it.
-    // A long remote delay must not create a larger diversion at every earlier AS.
+    const cause=plan?.causeEdgeId&&byId.get(plan.causeEdgeId);
+    const sameDirection=cause?.kind==="mainline"&&cause.ref===road.ref&&
+      directedCorridorIds.get(cause.index)===directedCorridorIds.get(road.index);
+    const approach=sameDirection?physicalApproachQueueDelay(road,offset,nextDistinctLocalExit(road,offset)):0;
+    if(hasClearLaterExit(road,offset,true)&&approach<VOLUNTARY_START_MIN)return 0;
+    // Preserve the connected through-queue delay once it reaches a fork;
+    // do not reduce it to the short leg to an already backed-up AS.
     const later=firstLocalExit(road,offset+.06);
     const leg=later?nextClosureDecisionDelay(road,offset):Infinity;
-    if(later&&Number.isFinite(leg)){
-      if(leg<VOLUNTARY_START_MIN)return 0;
-      observed=Math.min(observed,leg);
+    if(later&&Number.isFinite(leg)&&!(sameDirection&&exitSpillback(later))){
+      observed=Math.max(approach,Math.min(observed,leg));
+    }else if(sameDirection){
+      observed=Math.max(observed,approach);
     }
     if(observed<VOLUNTARY_START_MIN)return 0;
     if(!closureExitEligible(road,offset,plan))return 0;
     const preferred=preferredTransferDelay(road,offset,plan);
     const eligible=Math.min(observed,preferred??Infinity);
     if(preferred!==null&&eligible<VOLUNTARY_START_MIN)return 0;
-    const cause=plan?.causeEdgeId&&byId.get(plan.causeEdgeId);
     const monitored=cause||road;
     const stopped=monitored.stock.some((_,k)=>routingCellQueued(monitored,k)&&routingCellSpeed(monitored,k)<=1);
     return diversionShare(eligible,stopped);
@@ -5042,7 +5070,14 @@ function createLegacyTrafficScenario(data){
         const headway=1-.08*platoon*(.5+.5*groupPhase);
         // Lane loss and the low speed/headway limit constrain the SAME
         // service. Do not multiply both penalties again at a merge.
-        const operatingFactor=Math.max(.82,state.capacityFactor*restartFactor*headway*(1-.025*edge.brakeMemory[k]));
+        // After an incident the receiving-space limit already regulates
+        // dense traffic. Do not retain a second large discharge penalty
+        // on unrestricted mainline cells without competing inflows.
+        // The small residual loss models normal headways on dry roads.
+        const unrestricted=local.length===0&&edge.kind==="mainline";
+        const operatingFactor=unrestricted?
+          Math.max(.96-.14*clamp01(merge),state.capacityFactor*restartFactor*headway*(1-.025*edge.brakeMemory[k])):
+          Math.max(.82,state.capacityFactor*restartFactor*headway*(1-.025*edge.brakeMemory[k]));
         const cap=open*edge.capacityPerLane*Math.min(restriction,lowSpeed)*operatingFactor*dt/3600;
         // Dense cells cannot discharge at free-flow speed merely because
         // downstream room temporarily opens. Keep a nonzero restart speed
@@ -5344,7 +5379,12 @@ function createLegacyTrafficScenario(data){
           const requestedShare=Math.max(localDelayShare,closureDecision,jamShare);
           // Mandatory closure decisions remain absolute. Only voluntary
           // selection is reduced for traffic screened at an earlier fork.
-          const share=mandatory?requestedShare:
+          // Each eligible physical AS is a new local routing opportunity.
+          // Earlier AS screening must not cancel the current fixed quote.
+          // Repeated evaluation of waiting stock at this fork is still
+          // limited by its own turnWillingness below.
+          const localReconsider=localDelayShare>0&&localDelayShare>=Math.max(closureDecision,jamShare);
+          const share=mandatory||localReconsider?requestedShare:
             remainingDiversionShare(ordinaryStock,edge.screenedStock[k],requestedShare);
           if(requestedShare>0&&!mandatory)screenThroughAt=requestedShare;
           const preferLocal=localDelayShare>0&&localDelayShare>=Math.max(closureDecision,jamShare);
@@ -5500,8 +5540,10 @@ function createLegacyTrafficScenario(data){
           // Reconsider OLD waiting demand only when willingness increases.
           const willingness=screenThroughAt||motorway?.share||dynamic?.fraction||diversionIntent;
           const previous=edge.turnWillingness[k];
-          const increment=Math.min(additionalDiversionShare(previous,willingness),
-            remainingDiversionShare(ordinaryStock,edge.screenedStock[k],willingness));
+          const increment=voluntaryLocalDecision&&localDelayShare>0?
+            additionalDiversionShare(previous,willingness):
+            Math.min(additionalDiversionShare(previous,willingness),
+              remainingDiversionShare(ordinaryStock,edge.screenedStock[k],willingness));
           if(increment>0&&edge.kind==="mainline"){
             const donors=options.filter(o=>dynamic?
               o.to===dynamic.bad.to&&o.toCell===dynamic.bad.toCell:
