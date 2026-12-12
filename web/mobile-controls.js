@@ -61,15 +61,17 @@
     const routeTitle=corridor+(destination?" → "+destination:"");
     const mapTitle=rampRole?routeTitle+" · "+rampRole:road.bottleneck?routeTitle+" · Ausfahrtsrückstau":routeTitle;
     const km=(Math.max(0,Number(group.lengthM)||0)/1000).toLocaleString("de-DE",{minimumFractionDigits:1,maximumFractionDigits:1});
-    const delay=Number.isFinite(group.delayMin)?Math.max(1,Math.round(group.delayMin)):null;
-    const delayText=delay===null?null:(group.delayLowerBound?"≥ ":"")+"+"+
+    const hasDelay=Number.isFinite(group.delayMin);
+    const projection=Math.max(0,Number(group.lengthM)||0)*.06*(1/Math.max(.9,known?speed:.9)-1/120);
+    const delay=Math.max(1,Math.round(hasDelay?group.delayMin:projection));
+    const delayText=(!hasDelay||group.delayEstimated?"≈ ":group.delayLowerBound?"≥ ":"")+"+"+
       (delay>=120?Math.floor(delay/60)+" h"+(delay%60?" "+delay%60+" min":""):delay+" min");
     const location=road.location||road.name||(road.kind==="ramp"?"Auf-/Abfahrt oder Überleitung":"Autobahnabschnitt");
     const radioLocation=road.routeOrigin&&road.kind==="mainline"?location.replace(/\bAK\b/g,"Kreuz").replace(/\bAD\b/g,"Dreieck").replace(/\bAS\b/g,"Anschlussstelle"):location;
     return {title,mapTitle,destination,bottleneck:road.bottleneck,cause:road.cause,location:radioLocation,
       ref,severity,state,color,length:km+" km",
-      delay:delayText??"Nicht berechenbar",
-      shortDelay:delayText??"Zeit offen",
+      delay:delayText,
+      shortDelay:delayText,
       speed:group.standstill===true?"0 km/h":known?(speed>0&&speed<1?"unter 1":Math.max(1,Math.round(speed)))+" km/h":"–"};
   }
   function describeFlow(activity){
@@ -85,7 +87,7 @@
     const sorted=[...groups].sort((a,b)=>(b.routingDelayMin??b.delayMin??0)-(a.routingDelayMin??a.delayMin??0));
     count.textContent=String(sorted.length);
     const views=sorted.map(g=>describeJam(g,roadFor(g.edgeId,g.offsetM,g)||{}));
-    const key=JSON.stringify(sorted.map((g,i)=>[g.edgeId,Math.round(g.offsetM),g.startEdgeId,g.endEdgeId,g.startOffsetM,g.endOffsetM,Math.round(g.lengthM/100),g.delayMin===null?null:Math.round(g.delayMin),g.delayLowerBound,Math.round(g.meanKmh??g.worstKmh),Math.round(g.worstKmh),views[i].severity,Math.round(g.routeDelayMin??0),g.routeDelayLowerBound,views[i].title,views[i].location,views[i].cause,views[i].bottleneck]));
+    const key=JSON.stringify(sorted.map((g,i)=>[g.edgeId,Math.round(g.offsetM),g.startEdgeId,g.endEdgeId,g.startOffsetM,g.endOffsetM,Math.round(g.lengthM/100),g.delayMin===null?null:Math.round(g.delayMin),g.delayLowerBound,g.delayEstimated,views[i].delay,Math.round(g.meanKmh??g.worstKmh),Math.round(g.worstKmh),views[i].severity,Math.round(g.routeDelayMin??0),g.routeDelayLowerBound,views[i].title,views[i].location,views[i].cause,views[i].bottleneck]));
     if(list.dataset.signature===key)return;
     list.dataset.signature=key;
     list.replaceChildren();
@@ -104,7 +106,7 @@
       heading.append(el("strong","",view.title),el("span","",view.location));
       if(view.bottleneck)heading.append(el("span","jam-bottleneck",view.bottleneck));
       if(view.cause)heading.append(el("span","jam-bottleneck",view.cause));
-      header.append(el("span","jam-card-icon","▰"),heading,el("strong","jam-card-delay"+(g.delayMin===null?" is-unknown":""),view.delay));
+      header.append(el("span","jam-card-icon","▰"),heading,el("strong","jam-card-delay",view.delay));
       const metrics=el("div","jam-card-metrics");
       metrics.append(el("span","jam-card-state",view.state),el("span","",view.length),el("span","","Ø Geschwindigkeit: "+view.speed));
       if(Number.isFinite(g.routeDelayMin))metrics.append(el("span","","Auf der Weiterfahrt: "+

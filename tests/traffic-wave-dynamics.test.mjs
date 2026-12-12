@@ -38,7 +38,7 @@ test("two-hour lane-loss queue retains realistic discharge, finite growth and co
   }
   assert.equal(sim.jamSummaries().length,0);
 });
-test("physical full-width blockage retains zero discharge and unknown ETA",async()=>{
+test("physical full-width blockage retains zero discharge and a finite marked delay",async()=>{
   const sim=await setup();
   sim.setDemandPercent(200);sim.warmStart();
   sim.setEvent({id:"x",kind:"accident",edgeId:"c",offsetM:3500,lengthM:100,closedLanes:[0,1,2],speedKmh:0,shoulder:"normal",hasShoulder:false});
@@ -47,7 +47,15 @@ test("physical full-width blockage retains zero discharge and unknown ETA",async
     assert.ok(Math.abs(sim.totals().conservationResidual)<1e-6);
   }
   assert.ok(sim.edgeActivity("c").departedVph<1);
-  assert.ok(sim.jamSummaries().some(g=>g.delayMin===null));
+  const groups=sim.jamSummaries();
+  assert.ok(groups.length>0&&groups.every(g=>Number.isFinite(g.delayMin)&&g.delayMin>=0));
+  assert.ok(groups.some(g=>g.delayEstimated&&g.delayMin>0));
+  for(const g of groups.filter(g=>g.standstill)){
+    // Free travel on this corridor is negligible; a fully stopped queue
+    // uses approximately 66.7 minutes per kilometre, without real discharge.
+    assert.ok(g.delayMin>=g.lengthM*.06/.9-g.lengthM*.06/80-.01);
+    assert.ok(g.delayMin<=g.lengthM*.06/.9+.01);
+  }
   sim.removeEvent("x");sim.setDemandPercent(25);
   for(let i=0;i<120;i++)sim.advance(12);
   assert.equal(sim.jamSummaries().length,0);

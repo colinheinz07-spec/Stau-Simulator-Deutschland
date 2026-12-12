@@ -1871,8 +1871,8 @@ function createLegacyTrafficScenario(data){
     return {speed,fraction,vehicles};
   }
   // A full-width accident can have exactly the same zero discharge as a
-  // planned closure. Do not publish a fictitious multihour ETA based on
-  // the numerical 1 km/h lower bound while there is no physical opening.
+  // planned closure. Mark the public delay as a snapshot estimate rather
+  // than a prediction of the reopening time.
   function fullBlockAhead(road,offset,maxDistance=2000){
     const visited=new Set();let distance=0;
     while(road&&!visited.has(road.id)&&distance<maxDistance){
@@ -1930,17 +1930,20 @@ function createLegacyTrafficScenario(data){
           });
           for(const [lo,hi] of open){
           const length=hi-lo,travel=length*.06/Math.max(1,measured);
+           // Display-only projection; no artificial vehicle movement.
+           const displayExtraMin=measured<1?length*.06/Math.max(.9,measured)-travel:0;
           const previous=bands.at(-1);
           if(previous&&previous.color===color&&Math.abs(previous.toM-lo)<.001){
             const oldLength=previous.toM-previous.fromM;
             previous.travelMin+=travel;
+            previous.displayExtraMin+=displayExtraMin;
             previous.toM=hi;
             previous.speedKmh=(oldLength+length)*60/1000/previous.travelMin;
             previous.worstKmh=Math.min(previous.worstKmh,measured);
             previous.delayLowerBound ||= measured<1;
             previous.stoppedM+=(measured<=.1&&edge.zeroFlowAge[k]>=60?length:0);
           }else bands.push({fromM:lo,toM:hi,color,speedKmh:Math.max(1,measured),
-            worstKmh:measured,travelMin:travel,delayLowerBound:measured<1,stoppedM:measured<=.1&&edge.zeroFlowAge[k]>=60?length:0});
+            worstKmh:measured,travelMin:travel,displayExtraMin,delayLowerBound:measured<1,stoppedM:measured<=.1&&edge.zeroFlowAge[k]>=60?length:0});
           }
         }
       }
@@ -2001,12 +2004,13 @@ function createLegacyTrafficScenario(data){
         const last=local.at(-1);
         if(last&&Math.abs(last.toM-band.fromM)<.02){
           last.toM=band.toM;last.delayMin+=delay;last.travelMin+=travelMin;last.freeMin+=freeMin;
+          last.displayExtraMin+=band.displayExtraMin||0;
           last.worstKmh=Math.min(last.worstKmh,band.worstKmh??band.speedKmh);
           last.delayLowerBound ||= band.delayLowerBound;
           last.stoppedM+=band.stoppedM||0;
         }else{
           const item={index:pieces.length,edgeId:edge.id,fromM:band.fromM,
-            toM:band.toM,delayMin:delay,travelMin,freeMin,worstKmh:band.worstKmh??band.speedKmh,delayLowerBound:band.delayLowerBound,stoppedM:band.stoppedM||0};
+            toM:band.toM,delayMin:delay,travelMin,freeMin,displayExtraMin:band.displayExtraMin||0,worstKmh:band.worstKmh??band.speedKmh,delayLowerBound:band.delayLowerBound,stoppedM:band.stoppedM||0};
           pieces.push(item);local.push(item);
         }
       }
@@ -2035,7 +2039,7 @@ function createLegacyTrafficScenario(data){
       const key=root(piece.index);
       let g=groups.get(key);
       if(!g){
-        g={lengthM:0,delayMin:0,travelMin:0,freeMin:0,worstKmh:Infinity,
+        g={lengthM:0,delayMin:0,travelMin:0,freeMin:0,displayExtraMin:0,worstKmh:Infinity,
           edgeId:piece.edgeId,offsetM:(piece.fromM+piece.toM)/2,
           longestM:0,segments:[]};
         groups.set(key,g);
@@ -2043,6 +2047,7 @@ function createLegacyTrafficScenario(data){
       const len=piece.toM-piece.fromM;
       g.segments.push(piece);
       g.lengthM+=len;g.delayMin+=piece.delayMin;g.travelMin+=piece.travelMin;g.freeMin+=piece.freeMin;
+      g.displayExtraMin+=piece.displayExtraMin;
       g.worstKmh=Math.min(g.worstKmh,piece.worstKmh);
       g.delayLowerBound ||= piece.delayLowerBound;
       g.stoppedM=(g.stoppedM||0)+piece.stoppedM;
@@ -2085,7 +2090,7 @@ function createLegacyTrafficScenario(data){
       const estimate=queueClearanceEstimate(inventory,g.freeMin,observed,reference,age);
       const raw=g.delayMin;
       // The instantaneous travel projection is retained as a ceiling, not
-      // an amplifier. For sustained zero discharge report unknown ETA.
+      // an amplifier. Sustained zero discharge requires a marked display estimate.
       g.delayMin=Math.min(raw,estimate.delay);
       g.etaUncertain=estimate.uncertain&&age>=120;
       g.delayLowerBound=false;
@@ -2140,21 +2145,26 @@ function createLegacyTrafficScenario(data){
             g.segments.some(p=>p.edgeId===from.id&&p.toM>=from.lengthM-.02));
         });
         const tail=origins.length===1?origins[0]:null;
-        const {longestM,segments,travelMin,freeMin,...publicGroup}=g;
+        const {longestM,segments,travelMin,freeMin,displayExtraMin,...publicGroup}=g;
         publicGroup.meanKmh=Number.isFinite(travelMin)&&travelMin>0?g.lengthM/1000*60/travelMin:0;
         publicGroup.standstill=(g.stoppedM||0)>=g.lengthM-.01;
         publicGroup.routingDelayMin=g.delayMin;
         const travelDelay=travelMin-freeMin;
-        // The queue itself has a measured snapshot travel time independent
-        // of a downstream closure. Below 1 km/h report a lower bound, not
-        // an invented opening time or unlimited numerical extrapolation.
-        // A multihour projection from virtually stationary traffic has no
-        // reliable arrival time if the closure offers no observed discharge.
-        // Keep its severity for routing, even when the public ETA is unknown.
+        // For stationary/uncertain queues report a finite, explicitly marked
+        // snapshot using the display-only 0.9 km/h floor. It is not a
+        // reopening ETA. Routing retains the original pressure estimate.
         const noDischarge=travelDelay>=240&&headRoad&&
           headRoad.cellThroughVph[headCell]<30&&
           (Number.isFinite(closureDistanceAhead(headRoad,head.toM,Infinity))||fullBlockAhead(headRoad,head.toM));
-        publicGroup.delayMin=Number.isFinite(g.delayMin)&&!g.etaUncertain&&!noDischarge?Math.max(0,g.delayMin):null;
+        publicGroup.delayEstimated=!!(g.etaUncertain||noDischarge||publicGroup.standstill||!Number.isFinite(g.delayMin));
+        publicGroup.delayMin=publicGroup.delayEstimated
+          ?Math.max(0,travelDelay+displayExtraMin)
+          :Math.max(0,g.delayMin);
+        if(!Number.isFinite(publicGroup.delayMin)){
+          publicGroup.delayEstimated=true;
+          publicGroup.delayMin=Math.max(0,g.lengthM*.06/.9);
+        }
+        if(publicGroup.delayEstimated)publicGroup.delayLowerBound=false;
         if(head){
           publicGroup.endEdgeId=head.edgeId;
           publicGroup.endOffsetM=head.toM;

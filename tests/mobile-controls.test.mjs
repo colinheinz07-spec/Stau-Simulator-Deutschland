@@ -95,7 +95,9 @@ test("Staukarten verwenden gemessene Modellwerte, Fahrtrichtung und verknüpfen 
  assert.equal(ui.describeJam(group,{ref:"A3",kind:"ramp",name:"AS Leverkusen · Abfahrt von A3 → Köln",destination:"Düsseldorf"}).mapTitle,"A3 → Düsseldorf · Abfahrt");
  assert.equal(ui.describeJam({...group,meanKmh:18,delayMin:null},road).speed,"18 km/h");
  assert.equal(ui.describeJam({...group,meanKmh:18},road).severity,"jam","severity agrees with complete queue mean, not worst cell");
- assert.equal(ui.describeJam({...group,meanKmh:18,delayMin:null},road).delay,"Nicht berechenbar");
+ assert.equal(ui.describeJam({...group,meanKmh:18,delayMin:null},road).delay,"≈ +7 min");
+ assert.equal(ui.describeJam({...group,lengthM:2500,meanKmh:0,standstill:true,delayMin:null},road).shortDelay,"≈ +2 h 45 min");
+ assert.equal(ui.describeJam({...group,delayMin:165,delayEstimated:true},road).delay,"≈ +2 h 45 min");
  assert.equal(ui.describeJam({...group,meanKmh:1,delayMin:275,delayLowerBound:true},road).delay,"≥ +4 h 35 min");
  assert.equal(ui.describeJam({...group,worstKmh:45},road).severity,"slow");
  assert.equal(ui.describeJam({...group,worstKmh:22},road).severity,"jam");

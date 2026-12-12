@@ -178,7 +178,7 @@ function drawJamCallouts(rendered,byId,showMap=true){
     const row=[];
     for(const band of bands){
       const metres=band.toM-band.fromM;
-      const travelMin=metres/1000*60/Math.max(1,band.speedKmh);
+      const travelMin=metres/1000*60/Math.max(.9,Number.isFinite(band.speedKmh)?band.speedKmh:.9);
       const freeMin=metres/1000*60/edge.freeSpeedKmh;
       const delay=Math.max(0,travelMin-freeMin);
       const last=row.at(-1);
@@ -243,7 +243,7 @@ function drawJamCallouts(rendered,byId,showMap=true){
       return {...g,edgeId:g.anchor.edgeId,offsetM:(g.anchor.fromM+g.anchor.toM)/2,
         startEdgeId:tail.edgeId,startOffsetM:tail.fromM,endEdgeId:head.edgeId,endOffsetM:head.toM,
         meanKmh:Number.isFinite(g.travelMin)&&g.travelMin>0?g.lengthM/1000*60/g.travelMin:0,
-        delayMin:Number.isFinite(g.travelMin)?Math.max(0,g.travelMin-g.freeMin):null};
+        delayEstimated:g.delayLowerBound===true,delayMin:Number.isFinite(g.travelMin-g.freeMin)?Math.max(0,g.travelMin-g.freeMin):Math.max(0,g.lengthM*.06/.9)};
     });
   const nodeRefs=new Map();
   for(const edge of byId.values())for(const node of [edge.fromNodeId,edge.toNodeId]){
@@ -326,7 +326,7 @@ function drawJamCallouts(rendered,byId,showMap=true){
       (view?.severity==="slow"?"Stockend":view?.state==="Stillstand"?"Stillstand":"Stau");
     const metrics=document.createElement("span");
     metrics.textContent=(view?.length||((g.lengthM/1000).toFixed(1)+" km"))+" · "+
-      (view?.shortDelay||(Number.isFinite(g.delayMin)?"+"+Math.max(1,Math.round(g.delayMin))+" min":"Zeit offen"));
+      (view?.shortDelay||((g.delayEstimated||!Number.isFinite(g.delayMin)?"≈ ":"")+"+"+Math.max(1,Math.round(Number.isFinite(g.delayMin)?g.delayMin:g.lengthM*.06*(1/Math.max(.9,Number(g.meanKmh??g.worstKmh)||.9)-1/120)))+" min"));
     label.append(title,metrics);
     L.marker(position,{icon:L.divIcon({className:"map-jam-pin",html:label,iconSize:[0,0]})})
       .addTo(incidentLayer);
