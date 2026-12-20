@@ -84,7 +84,7 @@ test("Diez exit fork, before AS centre: closure starts at Diez not Limburg-Nord"
   }
 });
 
-test("full closure: LAST lawful exit initially, earlier exit as delay grows beyond 60 minutes",async()=>{
+test("full closure: LAST lawful exit initially, earlier exit only when the local leg reaches 45 minutes",async()=>{
   const window={};
   for(const file of ["web/traffic-reference.js","web/offline-traffic.js"])
     runInNewContext(await readFile(file,"utf8"),{window,Date,Intl,console});
@@ -116,12 +116,11 @@ test("full closure: LAST lawful exit initially, earlier exit as delay grows beyo
   let activated=false,eligible=false,maxApproach=0;
   for(let i=1;i<120;i++){
     model.advance(12);
-    const localDelay=model.routingDelayToNextExit("approach",715);
+    const localDelay=model.localRoutingDecisionDelay("approach",model.edgeActivity("approach").lengthM*.010/.054);
     maxApproach=Math.max(maxApproach,localDelay);
-    const remaining=model.routingDelayAhead("approach",715);
-    eligible ||= remaining>=60&&(localDelay>=60||model.queueAtExit("approach",715)||model.routingQueueLength("approach",715)>=500);
+    eligible ||= localDelay>=45;
     const early=model.edgeActivity("early");
-    if(!eligible)assert.equal(early.diversionDemandFraction,0,"no early diversion before substantial delay or a queue at the exit");
+    if(localDelay<44.9)assert.equal(early.diversionDemandFraction,0,"no voluntary diversion before the local 45-minute threshold");
     activated ||= early.diversionDemandFraction>0&&early.departedVph>0;
   }
   assert.ok(model.edgeActivity("last").departedVph>500,

@@ -3068,7 +3068,7 @@ function createLegacyTrafficScenario(data){
     const cause=byId.get(plan.causeEdgeId);
     const same=cause?.kind==="mainline"&&cause.ref===road.ref&&
       directedCorridorIds.get(cause.index)===directedCorridorIds.get(road.index);
-    const share=same&&plan.kind!=="closure"?unplannedExitShare(road,link.fromM):
+    const share=same?unplannedExitShare(road,link.fromM):
       Math.max(localDiversionShare(road,link.fromM,delay,plan),ownCarriagewayShare(road,link.fromM,plan));
     exitChoiceCache.set(key,share);
     return share;
@@ -3627,6 +3627,25 @@ function createLegacyTrafficScenario(data){
     }
     return best;
   }
+  // Voluntary routing is a decision at one physical junction, not a
+  // broadcast of the remote incident's delay. In particular a connected
+  // queue must NOT propagate its entire loss through a nearer, reachable AS.
+  // The next actual local exit bounds the observed through-carriageway loss;
+  // the last available AS may still use the remaining physical queue.
+  const localDecisionMemo=new Map();let localDecisionStamp="";
+  function localDecisionDelay(road,offset){
+    const stamp=exposureEpoch+":"+Math.floor(elapsed/60);
+    if(localDecisionStamp!==stamp){localDecisionMemo.clear();localDecisionStamp=stamp;}
+    const key=road.id+":"+Math.round(offset*100);
+    if(localDecisionMemo.has(key))return localDecisionMemo.get(key);
+    const later=nextDistinctLocalExit(road,offset);
+    const leg=later?corridorDelayBetween(road,offset,later.road,later.metre):nextDecisionDelay(road,offset);
+    const delay=Number.isFinite(leg)?leg:physicalApproachQueueDelay(road,offset,later);
+    // If a later exit was found but cannot be reached along the proven
+    // directed carriageway, don't substitute the distant incident's delay.
+    const result=later&&!Number.isFinite(leg)?0:Math.max(0,delay);
+    localDecisionMemo.set(key,result);return result;
+  }
   function ownCarriagewayShare(road,offset,plan){
     const cause=plan?.causeEdgeId&&byId.get(plan.causeEdgeId);
     if(!cause||cause.kind!=="mainline"||cause.ref!==road.ref||
@@ -3639,7 +3658,7 @@ function createLegacyTrafficScenario(data){
     if(unplannedExitStamp!==stamp){unplannedExitMemo.clear();unplannedExitStamp=stamp;}
     const key=road.id+":"+Math.round(offset*100);
     if(unplannedExitMemo.has(key))return unplannedExitMemo.get(key);
-    const share=diversionShare(physicalApproachQueueDelay(road,offset,nextDistinctLocalExit(road,offset)));
+    const share=diversionShare(localDecisionDelay(road,offset));
     unplannedExitMemo.set(key,share);return share;
   }
   function nextClosureDecisionDelay(road,offset){
@@ -3719,24 +3738,19 @@ function createLegacyTrafficScenario(data){
   function localDiversionShare(road,offset,observed,plan){
     if(!plan&&(!closureFingerprint||!Number.isFinite(closureDistanceAhead(road,offset,Infinity))))return 0;
     if(!Number.isFinite(observed))return 0;
-    if(hasClearLaterExit(road,offset,true))return 0;
-    // Once a later exit remains physically available, compare the leg to it.
-    // A long remote delay must not create a larger diversion at every earlier AS.
-    const later=firstLocalExit(road,offset+.06);
-    const leg=later?nextClosureDecisionDelay(road,offset):Infinity;
-    if(later&&Number.isFinite(leg)){
-      if(leg<VOLUNTARY_START_MIN)return 0;
-      observed=Math.min(observed,leg);
-    }
-    if(observed<VOLUNTARY_START_MIN)return 0;
-    if(!closureExitEligible(road,offset,plan))return 0;
-    const preferred=preferredTransferDelay(road,offset,plan);
-    const eligible=Math.min(observed,preferred??Infinity);
-    if(preferred!==null&&eligible<VOLUNTARY_START_MIN)return 0;
     const cause=plan?.causeEdgeId&&byId.get(plan.causeEdgeId);
-    const monitored=cause||road;
-    const stopped=monitored.stock.some((_,k)=>routingCellQueued(monitored,k)&&routingCellSpeed(monitored,k)<=1);
-    return diversionShare(eligible,stopped);
+    const sameDirection=cause?.kind==="mainline"&&cause.ref===road.ref&&
+      directedCorridorIds.get(cause.index)===directedCorridorIds.get(road.index);
+    if(sameDirection)return unplannedExitShare(road,offset);
+    // A transfer/feeder can have its bottleneck on another motorway.
+    // Only the delay to the next lawful decision on the feeder (or its
+    // preferred transfer exit) can justify an earlier local departure.
+    const later=nextDistinctLocalExit(road,offset);
+    const leg=derivedFeederGateAhead(road,offset)?nextClosureDecisionDelay(road,offset):
+      later?localDecisionDelay(road,offset):nextDecisionDelay(road,offset);
+    if(Number.isFinite(leg))observed=Math.min(observed,leg);
+    const preferred=preferredTransferDelay(road,offset,plan);
+    return diversionShare(Math.min(observed,preferred??Infinity));
   }
   // An open signed motorway arm is the primary route to the last useful
   // exit (e.g. A48 -> A3 north -> Ransbach). Only the excess travel time TO
@@ -6063,6 +6077,7 @@ function createLegacyTrafficScenario(data){
     physicalApproachDelay:(id,offsetM=0)=>byId.has(id)?
       physicalApproachQueueDelay(byId.get(id),offsetM,nextDistinctLocalExit(byId.get(id),offsetM)):0,
     routingDelayToNextExit:(id,offsetM=0)=>byId.has(id)?nextDecisionDelay(byId.get(id),offsetM):null,
+    localRoutingDecisionDelay:(id,offsetM=0)=>byId.has(id)?localDecisionDelay(byId.get(id),offsetM):null,
     routingDelayToPreferredTransferExit:(id,offsetM=0)=>byId.has(id)?preferredTransferDelay(byId.get(id),offsetM,null):null,
     signedDetourTraffic:()=>signedFlow?.snapshot(detourTrips,elapsed)??[],
     publicReturnIds:()=>edges.filter(publicReturn).map(e=>e.id),

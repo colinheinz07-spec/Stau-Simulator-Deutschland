@@ -509,16 +509,10 @@ export class NetworkFlowEngine {
       const localExits=this.localExitMoves.get(id);
       const exitIds=new Set(localExits?.map(m=>m.toId));
       const observed=localExits?Math.min(this.routingDelayAhead(id),this.decisionDelayAhead(id,activeById)):0;
-      const nextQueued=choices.some(m=>{
-        const target=this.cells.get(m.toId)!;
-        return target.edge.kind==='mainline'&&target.edge.motorwayRef===state.edge.motorwayRef&&
-          target.vehicles[0]!/Math.max(.001,target.jamCellVehicles)>.65&&this.cellSpeed(target,0)<=65;
-      });
-      // A queued incoming fork alone is not evidence that the *through*
-      // motorway is queued. The later exit remains preferred when the
-      // downstream continuation is flowing (including an off-ramp backup).
-      const queueAtExit=nextQueued;
-      const eligible=queueAtExit?observed:Math.min(observed,this.delayToNextExit(id,closureEdges,corridor.blockedMovementKeys));
+      // Voluntary exits are bounded by the loss to the next legal AS even
+      // when the tail of a much larger downstream queue has reached this fork.
+      // Hard closure movement exclusions are handled separately above.
+      const eligible=Math.min(observed,this.delayToNextExit(id,closureEdges,corridor.blockedMovementKeys));
       const divert=diversionShare(eligible);
       if(localExits&&divert>0){
         const openExits=choices.filter(m=>localExits.includes(m));

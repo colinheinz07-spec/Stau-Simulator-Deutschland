@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {runInNewContext} from "node:vm";
-test("connected motorway queue triggers diversion even when next AS delay is below 45 minutes",()=>{
+test("a connected remote queue cannot override the 45-minute threshold to the next AS",()=>{
   const window={};
   for(const path of ["web/traffic-reference.js","web/offline-traffic.js"])
     runInNewContext(readFileSync(path,"utf8"),{window});
@@ -13,11 +13,13 @@ test("connected motorway queue triggers diversion even when next AS delay is bel
     ["out","ramp","A3",1,[[50,7.02],[50.005,7.02]],"AS 1 · Abfahrt",4],
     ["out2","ramp","A3",1,[[50,7.04],[50.005,7.04]],"AS 2 · Abfahrt",5]
   ]});
+  s.setSimulationStart(Date.parse("2026-11-13T14:00:00Z"));
   s.setDemandPercent(150);s.warmStart();
   s.setEvent({id:"x",kind:"accident",edgeId:"c",offsetM:3000,lengthM:100,closedLanes:[0,1,2],speedKmh:0,shoulder:"normal",hasShoulder:false});
   for(let i=0;i<30;i++)s.advance(12);
   assert.ok(s.jamSummaries().some(g=>g.startEdgeId==="a"&&g.endEdgeId==="c"&&g.routingDelayMin>45));
   assert.ok(s.routingDelayToNextExit("a",s.edgeActivity("a").lengthM-.1)<45);
-  assert.ok(s.edgeActivity("out").diversionDemandFraction>.1);
+  assert.equal(s.edgeActivity("out").diversionDemandFraction,0);
+  assert.ok(s.edgeActivity("out2").diversionDemandFraction>0);
   assert.ok(Math.abs(s.totals().conservationResidual)<1e-6);
 });
