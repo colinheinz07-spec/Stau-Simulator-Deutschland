@@ -4074,7 +4074,7 @@ function createLegacyTrafficScenario(data){
     designatedApproach.clear();designatedTransfers.clear();localSourceDetours.clear();transferFallbackByApproach.clear();
     localSourceCandidates.clear();localSourceChoiceCache.clear();
     wideSourceOptions.clear();wideRoutesByEvent.clear();wideDecisionCache.clear();wideDecisionStamp="";
-    const routePlans=new Map();mandatoryMemo.clear();
+    const routePlans=new Map(),eventApproaches=new Map();mandatoryMemo.clear();
     for(const obstacle of obstacles){
       const last=obstacle.spans.at(-1),endEdge=byId.get(last.edgeId);
       if(!endEdge||endEdge.kind!=="mainline")continue;
@@ -4247,6 +4247,15 @@ function createLegacyTrafficScenario(data){
                 (activeEffects.get(edge.id)||NO_EFFECTS).some(x=>x.event.id===obstacle.spec.id&&x.fromM<=turn.toM+.05&&x.toM>turn.toM)))
               approachAt(from.id,turn.fromM);
         }
+      }
+      // Record the physical upstream reach of each real incident for
+      // distinguishing its own secondary queue from unrelated congestion.
+      // Keep this map local to this planning pass, not in persistent trips.
+      if(obstacle.spec.kind!=="congestion"){
+        const locations=eventApproaches.get(obstacle.spec.id)||new Map();
+        for(const [id,metre] of approach)
+          locations.set(id,Math.max(locations.get(id)??-1,metre));
+        eventApproaches.set(obstacle.spec.id,locations);
       }
       // Configured off-map corridors work for ANY event on their covered
       // directed motorway, not a hard-coded AS-to-AS closure. Both endpoints
@@ -4502,6 +4511,7 @@ function createLegacyTrafficScenario(data){
                 durationS:entries[0].durationS,entries,
                 closureId:obstacle.spec.id,kind:obstacle.spec.kind,
                 causeEdgeId:obstacle.spec.causeEdgeId||obstacle.spans[0]?.edgeId||null,
+                causeOffsetM:(obstacle.routeSpans||obstacle.spans)[0]?.fromM??0,
                 endEdgeId:endEdge.id,endOffset:last.toM,
                 sameCorridor:main.ref===endEdge.ref&&directedCorridorIds.get(main.index)===directedCorridorIds.get(endEdge.index)};
               const routes=routePlans.get(first.index)||new Map();
@@ -4547,7 +4557,16 @@ function createLegacyTrafficScenario(data){
       // congestion plan on the open connector during a long closure.
       if(fallbackExits.get(first)?.designated||[...fallbackExits.values()].some(p=>
         p.designated&&[...routes.values()].some(r=>r.terminal===p.terminal)))continue;
-      const plans=[...routes.values()].sort((a,b)=>Number(b.kind==="closure")-Number(a.kind==="closure")||
+      // A secondary queue on the proven upstream approach of a real
+      // incident is not an independent destination. It may offer several
+      // onward motorway arms, but must not overwrite the actual affected
+      // arm with a shorter (wrong-direction) return. Preserve independent
+      // recurrent congestion when no real incident lies downstream of it.
+      const choices=[...routes.values()];
+      const concrete=choices.filter(p=>p.kind!=="congestion");
+      const plans=choices.filter(p=>p.kind!=="congestion"||!concrete.some(event=>
+        (eventApproaches.get(event.closureId)?.get(p.causeEdgeId)??-Infinity)>=p.causeOffsetM-.05
+      )).sort((a,b)=>Number(b.kind==="closure")-Number(a.kind==="closure")||
         (a.kind!=="closure"&&b.kind!=="closure"?Number(b.sameCorridor)-Number(a.sameCorridor):0)||a.durationS-b.durationS);
       const plan=plans[0];
       // No individual destination matrix yet: keep separate legal target

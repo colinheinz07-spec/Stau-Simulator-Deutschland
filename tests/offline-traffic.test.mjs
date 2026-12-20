@@ -1941,11 +1941,22 @@ test("real A48 ramps divert before Dernbach for an A3-transfer accident WITHOUT 
     kind:"accident",offsetM:880,lengthM:100,closedLanes:[0,1],
     speedKmh:0,hasShoulder:false,shoulder:"normal"});
   const asExit="extra-heumar-26923440";
+  const reentryMainline="A3-23875986"; // directed Montabaur merge toward Frankfurt
   let detour;
   for(let i=0;i<40;i++){
     s.advance(12);
-    detour??=s.detourPlans().find(p=>p.terminalEdgeId===asExit&&
-      p.closureId==="real-transfer-incident"&&p.reentryEdgeId==="extra-heumar-243834109");
+    const plan=s.detourPlans().find(p=>p.terminalEdgeId===asExit);
+    assert.ok(plan,"the physical Höhr exit has a planned return after the connector incident");
+    // Match the actual AS and its downstream directed arrival, not an
+    // obsolete individual OSM ramp piece. A rooted public-road entrance
+    // is preferable to injecting cars halfway down the ramp.
+    assert.equal(plan.closureId,"real-transfer-incident",
+      "a secondary feeder queue must not overwrite the original transfer destination");
+    const returnRoad=w.STAU_LEGACY_GEOMETRY.roads.find(r=>r[0]===plan.reentryEdgeId);
+    assert.match(returnRoad?.[5]??"",/A3 AS 40 Montabaur/);
+    assert.ok(plan.reentryMainlineIds.includes(reentryMainline),
+      "return on the A3 Frankfurt carriageway after the obstruction, not the Köln arm");
+    detour=plan;
   }
   assert.equal(s.mode("ramp-a48-to-frankfurt"),"accident",
     "this test must divert for a full-lane accident, not a formal full closure");
