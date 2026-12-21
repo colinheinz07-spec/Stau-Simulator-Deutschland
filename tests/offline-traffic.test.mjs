@@ -1997,7 +1997,15 @@ test("A48-like motorway approach: a multihour queue diverts at earlier AS onto t
   blocked.setEvent({id:"incident",edgeId:"bad",kind:"accident",
     offsetM:300,lengthM:150,closedLanes:[0,1],speedKmh:0,
     shoulder:"normal",hasShoulder:false});
-  for(let i=0;i<32;i++){free.advance(12);blocked.advance(12);}
+  const length=blocked.edgeActivity("up").lengthM;
+  for(let i=0;i<32;i++){
+    free.advance(12);blocked.advance(12);
+    for(const [exit,at] of [["first-exit",length*.25],["last-exit",length*.875]]){
+      const delay=blocked.localRoutingDecisionDelay("up",at);
+      assert.ok(blocked.edgeActivity(exit).diversionDemandFraction<=blocked.diversionShare(delay)+.005,
+        `A48 ${exit}: local ${delay} min controls willingness`);
+    }
+  }
   assert.equal(free.totals().detouredVehicles,0,"no arbitrary off-ramp detours on the unobstructed A48");
   assert.equal(blocked.mode("bad"),"accident","a severe accident is NOT a formal closure");
   const plans=blocked.detourPlans();
@@ -2007,14 +2015,13 @@ test("A48-like motorway approach: a multihour queue diverts at earlier AS onto t
   const counts=blocked.detourRouteAccounting();
   const last=counts.find(p=>p.terminalEdgeId==="last-exit");
   const first=counts.find(p=>p.terminalEdgeId==="first-exit");
-  const length=blocked.edgeActivity("up").lengthM;
-  assert.ok(blocked.routingDelayToNextExit("up",length*.25)>=60);
-  assert.ok(first?.assigned>40,
-    "earlier A48 exit activates after growing time loss, not merely the last exit: "+
+  assert.ok(blocked.localRoutingDecisionDelay("up",length*.25)>=45);
+  assert.ok(first?.assigned>10&&first.arrived>10,
+    "earlier A48 exit activates and physically discharges after local delay crosses 45 minutes: "+
     JSON.stringify({last,first}));
-  // The shorter last leg may now trigger a small voluntary share at 45 min.
-  // It must still divert fewer vehicles than the severe earlier leg.
-  assert.ok(blocked.routingDelayAhead("up",length*.875)<60);
+  // A genuinely shorter last leg is not a reason to voluntarily leave.
+  const lastDelay=blocked.localRoutingDecisionDelay("up",length*.875);
+  assert.ok(lastDelay<45&&blocked.edgeActivity("last-exit").diversionDemandFraction===0);
   assert.ok((last?.assigned??0)<first.assigned,"the much shorter last leg should divert fewer vehicles");
   assert.ok(blocked.edgeActivity("bad").enteredVph<free.edgeActivity("bad").enteredVph*.2,
     "the physical queue and progressively increasing diversions reduce traffic feeding the incident");
