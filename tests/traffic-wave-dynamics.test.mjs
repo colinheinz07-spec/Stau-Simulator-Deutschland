@@ -21,15 +21,23 @@ test("two-hour lane-loss queue retains realistic discharge, finite growth and co
   sim.setDemandPercent(150);sim.warmStart();
   sim.setEvent({id:"x",kind:"accident",edgeId:"c",offsetM:3500,lengthM:100,closedLanes:[0,1],speedKmh:40,shoulder:"normal",hasShoulder:false});
   let maxDelay=0,firstDark=null;
+  const approaches=[["a","out"],["b","out2"]];
   for(let i=0;i<120;i++){
     sim.advance(12);
     assert.ok(Math.abs(sim.totals().conservationResidual)<1e-6);
     maxDelay=Math.max(maxDelay,...sim.jamSummaries().map(g=>g.routingDelayMin));
+    // The local exit hierarchy is intentionally more restrictive than the
+    // old whole-queue willingness. Do not send vehicles off at a short leg
+    // merely to keep the total delay below an arbitrary 75-minute ceiling.
+    for(const [road,exit] of approaches){
+      const leg=sim.localRoutingDecisionDelay(road,sim.edgeActivity(road).lengthM);
+      assert.ok(sim.edgeActivity(exit).diversionDemandFraction<=sim.diversionShare(leg)+.005);
+    }
     const dark=["a","b","c"].reduce((n,id)=>n+sim.visualBands(id).filter(b=>b.color==="standstill").reduce((m,b)=>m+b.toM-b.fromM,0),0);
     if(dark>500&&firstDark===null)firstDark=i+1;
   }
   assert.ok(firstDark>=3);
-  assert.ok(maxDelay<75);
+  assert.ok(Number.isFinite(maxDelay)&&maxDelay<120,`finite two-hour moving queue: ${maxDelay} min`);
   assert.ok(sim.edgeActivity("c").departedVph>1150);
   sim.removeEvent("x");sim.setDemandPercent(25);
   for(let i=0;i<120;i++){

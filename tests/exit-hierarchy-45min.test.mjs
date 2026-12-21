@@ -35,7 +35,12 @@ test('nationwide voluntary routing starts at 45 minutes and grows progressively'
 test('closure queue grows and releases upstream exit choices in order',()=>{
   const s=scenario();
   let earlyActive=false,middleFirst=false,earlyReleased=false;
-  for(let minute=0;minute<120;minute++){
+  // Force a real recovery WITHOUT reopening the mandatory last exit.
+  // The earlier fixed case relied on random-looking oscillations around 45
+  // minutes while injecting 160% demand continuously. A backed-up source
+  // still has its conserved waiting inventory after new demand stops.
+  for(let minute=0;minute<600;minute++){
+    if(minute===100)s.setDemandPercent(0);
     s.advance(12);
     const early=s.edgeActivity('early'),middle=s.edgeActivity('middle'),last=s.edgeActivity('last');
     assert.ok(Math.abs(s.totals().conservationResidual)<1e-6);
@@ -45,7 +50,13 @@ test('closure queue grows and releases upstream exit choices in order',()=>{
     if(middle.diversionDemandFraction>0&&early.diversionDemandFraction===0&&!earlyActive)middleFirst=true;
     if(early.diversionDemandFraction>0)earlyActive=true;
     if(earlyActive&&early.diversionDemandFraction===0&&middle.diversionDemandFraction>0)earlyReleased=true;
-    assert.ok(last.departedVph<=710);
+    const length=s.edgeActivity('approach').lengthM;
+    for(const [activity,offset] of [[early,length*.03/.145],[middle,length*.08/.145]]){
+      const leg=s.localRoutingDecisionDelay('approach',offset);
+      assert.ok(activity.diversionDemandFraction<=s.diversionShare(leg)+.005);
+    }
+    assert.ok(last.departedVph<=last.localDischargeLimitVph+10);
+    if(earlyReleased)break;
   }
   assert.ok(middleFirst&&earlyActive&&earlyReleased,
     'the earlier exit is activated only as its approach becomes congested and released again');

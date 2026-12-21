@@ -585,7 +585,7 @@ test("local entrance avoids the jam progressively without a phantom reentry",asy
   conservation(s.totals());
 });
 
-test("growing accident queue: nearly all new through traffic prefers a faster real exit",async()=>{
+test("growing accident queue: local delay controls the voluntary share and the real exit drains",async()=>{
   const s=(await engine())({roads:[
     ["up","mainline","A3",3,[[50,7],[50,7.012],[50,7.022]],"",11],
     ["jam","mainline","A3",3,[[50,7.022],[50,7.22]],"",12],
@@ -604,7 +604,11 @@ test("growing accident queue: nearly all new through traffic prefers a faster re
   assert.ok(s.routingDelayAhead("up",850)>=90,
     "a real, sustained accident queue still forms, while earlier diversions should limit the delay");
   const through=s.edgeActivity("jam").enteredVph, diverted=s.edgeActivity("out").departedVph;
-  assert.ok(through<diverted*.4,"most drivers prefer the detour even with finite return capacity: "+through+" / "+diverted);
+  const fork=s.edgeActivity("up").lengthM*.012/.022;
+  const localDelay=s.localRoutingDecisionDelay("up",fork),share=s.edgeActivity("out").diversionDemandFraction;
+  assert.ok(localDelay>=45&&share>0&&share<=s.diversionShare(localDelay)+.005,
+    `actual voluntary demand ${share}, local delay ${localDelay}`);
+  assert.ok(through>0&&diverted>through,"severe blockage and limited exit capacity keep both queues physical");
   assert.ok(s.edgeActivity("out").departedVph>650&&s.edgeActivity("out").departedVph<=705);
   assert.ok(s.detourPlans().some(p=>p.terminalEdgeId==="out"&&p.reentryEdgeId==="in"));
   assert.ok(s.totals().returnedVehicles>100,"diverted vehicles reenter the correct direction");
