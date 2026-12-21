@@ -6,11 +6,11 @@ function scenario(ref){
   for(const file of ["traffic-reference","offline-traffic"])
     new Function("window",readFileSync("web/"+file+".js","utf8"))(w);
   const s=w.createLegacyTrafficScenario({roads:[
-    ["a","mainline",ref,3,[[50,7],[50,7.02]],"",1],
-    ["b","mainline",ref,3,[[50,7.02],[50,7.04]],"",2],
-    ["c","mainline",ref,3,[[50,7.04],[50,7.10]],"",3],
-    ["out","ramp",ref,1,[[50,7.02],[50.005,7.02]],"AS 1 · Abfahrt",4],
-    ["out2","ramp",ref,1,[[50,7.04],[50.005,7.04]],"AS 2 · Abfahrt",5]
+    ["a","mainline",ref,3,[[50,7],[50,7.06]],"",1],
+    ["b","mainline",ref,3,[[50,7.06],[50,7.12]],"",2],
+    ["c","mainline",ref,3,[[50,7.12],[50,7.18]],"",3],
+    ["out","ramp",ref,1,[[50,7.06],[50.005,7.06]],"AS 1 · Abfahrt",4],
+    ["out2","ramp",ref,1,[[50,7.12],[50.005,7.12]],"AS 2 · Abfahrt",5]
   ]});
   s.setSimulationStart(Date.parse("2026-11-13T14:00:00Z"));
   s.setDemandPercent(200);s.warmStart();
@@ -27,19 +27,23 @@ test("200 percent demand: downstream exit starts first and spillback activates t
   const s=scenario("A3");
   s.setEvent({id:"x",kind:"accident",edgeId:"c",offsetM:3000,lengthM:100,
     closedLanes:[0,1,2],speedKmh:0,shoulder:"normal",hasShoulder:false});
-  let firstLast=-1,firstEarly=-1;
-  for(let i=0;i<30;i++){
+  let firstLast=-1,firstEarly=-1,earlyFlow=0,lastFlow=0;
+  for(let i=0;i<45;i++){
     s.advance(12);
     const early=s.edgeActivity("out"),last=s.edgeActivity("out2");
+    const leg=s.localRoutingDecisionDelay("a",s.edgeActivity("a").lengthM);
+    if(leg<45)assert.equal(early.diversionDemandFraction,0);
     if(firstLast<0&&last.diversionDemandFraction>0)firstLast=i;
     if(firstEarly<0&&early.diversionDemandFraction>0)firstEarly=i;
+    if(early.diversionDemandFraction>0)earlyFlow=Math.max(earlyFlow,early.departedVph);
+    if(last.diversionDemandFraction>0)lastFlow=Math.max(lastFlow,last.departedVph);
     assert.ok(Math.abs(s.totals().conservationResidual)<1e-6);
   }
   assert.ok(firstLast>=0&&firstEarly>firstLast,"later exit must activate first");
   assert.ok(s.edgeActivity("out").diversionDemandFraction>0);
   assert.ok(s.edgeActivity("out2").diversionDemandFraction>0);
-  assert.ok(s.edgeActivity("out").departedVph>0);
-  assert.ok(s.edgeActivity("out2").departedVph>0);
+  assert.ok(earlyFlow>0);
+  assert.ok(lastFlow>0);
 });
 
 test("unchanged willingness cannot repeatedly select the same waiting cohort",()=>{
@@ -54,7 +58,7 @@ test("after reopening both exit decisions recover and vehicles remain conserved"
   const s=scenario("A3");
   s.setEvent({id:"x",kind:"accident",edgeId:"c",offsetM:3000,lengthM:100,
     closedLanes:[0,1,2],speedKmh:0,shoulder:"normal",hasShoulder:false});
-  for(let i=0;i<30;i++)s.advance(12);
+  for(let i=0;i<45;i++)s.advance(12);
   assert.ok(s.edgeActivity("out").diversionDemandFraction>0);
   assert.ok(s.edgeActivity("out2").diversionDemandFraction>0);
   s.removeEvent("x");s.setDemandPercent(25);

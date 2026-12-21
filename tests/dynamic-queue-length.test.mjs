@@ -127,7 +127,7 @@ test('a 90-minute total queue does NOT trigger five preceding AS exits with free
   assert.equal(s.diversionShare(60),.25);
 });
 
-test('a map-boundary exit without a mapped next AS is not automatically a local bypass',async()=>{
+test('a real boundary exit permits voluntary departures but never invents a local reentry',async()=>{
   const network=roads().filter(r=>r[0]!=='in');
   const s=(await make())({roads:network});
   s.setSimulationStart(Date.parse('2026-11-13T13:00:00Z'));s.setDemandPercent(160);s.warmStart();
@@ -140,7 +140,8 @@ test('a map-boundary exit without a mapped next AS is not automatically a local 
     share=Math.max(share,a.diversionDemandFraction);
     assert.ok(Math.abs(s.totals().conservationResidual)<1e-6);
   }
-  assert.equal(share,0,'the next AS is unknown; the distant total delay cannot be used as an AS-to-AS estimate');
+  assert.ok(share>0,'the final real exit remains usable once the observed queue reaches the threshold');
+  assert.equal(s.totals().detouredVehicles,0,'a departure across the map boundary is not a fabricated motorway bypass');
   assert.equal(s.detourPlans().length,0,'no invented reentry or off-network trip');
 });
 
@@ -158,3 +159,4 @@ test('closure overlays and queue bands never overlap, even with vehicles trapped
   }
   assert.ok(Math.abs(s.totals().conservationResidual)<1e-6);
 });
+

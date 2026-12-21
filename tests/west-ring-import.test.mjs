@@ -15,6 +15,13 @@ test("shared A1/A61 roadway uses exactly one physical stock and preserves direct
  assert.equal(result.roads.filter(r=>r[6]===3).length,1);
  assert.equal(result.roads.find(r=>r[6]===3)[3],3);
 });
+test("western extension preserves distinct existing unnumbered motorway junctions",()=>{
+ const input=base();
+ input.junctions=[['A571','','AD Sinzig',[50.5297436,7.188451]],
+  ['A571','','Löhndorf',[50.5325023,7.1928643]],['A571','','Ehlingen',[50.5455982,7.1972386]]];
+ const result=extendWesternRing(input,[road(3,[1,2],"A 1;A 61"),road(4,[2,3],"A 61")],options);
+ assert.deepEqual(result.junctions.filter(j=>j[0]==='A571'),input.junctions);
+});
 test("missing or wrong-way connection fails closed instead of drawing a fictitious road",()=>{
  assert.throws(()=>extendWesternRing(base(),[road(3,[1,2],"A1;A61"),road(4,[3,2],"A61")],options),/Missing directed ring/);
  assert.throws(()=>extendWesternRing(base(),[road(3,[1,2],"A1;A61")],options),/No unique exact OSM anchor/);
@@ -38,3 +45,4 @@ test("published western ring passes the actual traffic graph in both directions"
  assert.equal(data.roads.filter(r=>publicIds.has(r[0])&&/\b(?:AK|AD|Autobahnkreuz|Autobahndreieck)\b/i.test(r[5].split(" · ")[0])).length,0);
  assert.ok(Math.abs(sim.totals().conservationResidual)<1e-6);
 });
+

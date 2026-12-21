@@ -27,12 +27,18 @@ test('physical accident fills a real merge, then its ramp and upstream feeder; a
   for(let i=0;i<10;i++)s.advance(12);
   assert.ok(s.edgeActivity('in').enteredVph>500);
   assert.equal(s.visualBands('feeder').length,0,'the upstream ramp is still moving');
-  for(let i=0;i<10;i++)s.advance(12);
-  assert.ok(s.edgeActivity('in').vehicles>s.edgeActivity('in').storageVehicles*.8);
+  // The receiving wave moves at a physical rate; it must fill the
+  // downstream entrance before the upstream feeder, not after an arbitrary
+  // fixed 20-minute timer that changes with demand and wave calibration.
+  let minutes=10;
+  while(minutes<45&&s.edgeActivity('in').vehicles<=s.edgeActivity('in').storageVehicles*.8){s.advance(12);minutes++;}
+  assert.ok(minutes<45&&s.edgeActivity('in').vehicles>s.edgeActivity('in').storageVehicles*.8);
+  assert.ok(s.edgeActivity('feeder').vehicles<s.edgeActivity('feeder').storageVehicles*.8);
   assert.ok(s.visualBands('in').some(b=>b.color==='standstill'));
   assert.ok(s.edgeActivity('merge').receivingCapacityVph<100,'actual receiving service collapses despite 6600 nominal capacity');
-  for(let i=0;i<15;i++)s.advance(12);
-  assert.ok(s.edgeActivity('feeder').vehicles>s.edgeActivity('feeder').storageVehicles*.8);
+  const downstreamFilled=minutes;
+  while(minutes<65&&s.edgeActivity('feeder').vehicles<=s.edgeActivity('feeder').storageVehicles*.8){s.advance(12);minutes++;}
+  assert.ok(minutes>downstreamFilled&&minutes<65&&s.edgeActivity('feeder').vehicles>s.edgeActivity('feeder').storageVehicles*.8);
   assert.ok(s.visualBands('feeder').some(b=>b.color==='standstill'));
   assert.ok(s.totals().waitingOutsideSources>0);
   assert.ok(Math.abs(s.totals().conservationResidual)<1e-6);
@@ -86,3 +92,4 @@ test('real Montabaur B255 ramp branches queue in a full-width accident downstrea
     assert.ok(s.visualBands(id).some(b=>b.color==='standstill'||b.color==='jam'),id);
   assert.ok(Math.abs(s.totals().conservationResidual)<1e-6);
 });
+

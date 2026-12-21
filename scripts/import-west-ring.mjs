@@ -235,7 +235,7 @@ export function extendWesternRing(data,elements,options={}){
      append({w,sign,segments:path},j.ref,"ramp",label,{publicInterface:j.kind==="AS"&&j.local&&(publicNodes.has(start)||publicNodes.has(end))});
    }
  }
- const junctionKey=(ref,num,name)=>ref+":"+num+(ref==="A1"&&num==="104"?":"+(/frechen/i.test(name)?"frechen":"koeln-west"):"");
+ const junctionKey=(ref,num,name)=>ref+":"+(num||name)+(ref==="A1"&&num==="104"?":"+(/frechen/i.test(name)?"frechen":"koeln-west"):"");
  const catalog=new Map(data.junctions.map(j=>[junctionKey(j[0],j[1],j[2]),j]));
  // Group direction-specific exact OSM nodes under the same signed AS.
  for(const j of newJunctions){
@@ -292,3 +292,4 @@ async function main(){
  console.log("WESTERN RING VERIFIED",JSON.stringify({...result.westRingAudit,sourceWays:undefined}));
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)main().catch(e=>{console.error(e);process.exitCode=1;});
+

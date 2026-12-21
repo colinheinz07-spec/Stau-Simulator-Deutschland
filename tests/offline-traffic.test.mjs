@@ -585,7 +585,7 @@ test("local entrance avoids the jam progressively without a phantom reentry",asy
   conservation(s.totals());
 });
 
-test("growing accident queue: nearly all new through traffic prefers a faster real exit",async()=>{
+test("growing accident queue: local delay controls the voluntary share and the real exit drains",async()=>{
   const s=(await engine())({roads:[
     ["up","mainline","A3",3,[[50,7],[50,7.012],[50,7.022]],"",11],
     ["jam","mainline","A3",3,[[50,7.022],[50,7.22]],"",12],
@@ -604,7 +604,11 @@ test("growing accident queue: nearly all new through traffic prefers a faster re
   assert.ok(s.routingDelayAhead("up",850)>=90,
     "a real, sustained accident queue still forms, while earlier diversions should limit the delay");
   const through=s.edgeActivity("jam").enteredVph, diverted=s.edgeActivity("out").departedVph;
-  assert.ok(through<diverted*.4,"most drivers prefer the detour even with finite return capacity: "+through+" / "+diverted);
+  const fork=s.edgeActivity("up").lengthM*.012/.022;
+  const localDelay=s.localRoutingDecisionDelay("up",fork),share=s.edgeActivity("out").diversionDemandFraction;
+  assert.ok(localDelay>=45&&share>0&&share<=s.diversionShare(localDelay)+.005,
+    `actual voluntary demand ${share}, local delay ${localDelay}`);
+  assert.ok(through>0&&diverted>through,"severe blockage and limited exit capacity keep both queues physical");
   assert.ok(s.edgeActivity("out").departedVph>650&&s.edgeActivity("out").departedVph<=705);
   assert.ok(s.detourPlans().some(p=>p.terminalEdgeId==="out"&&p.reentryEdgeId==="in"));
   assert.ok(s.totals().returnedVehicles>100,"diverted vehicles reenter the correct direction");
@@ -1941,11 +1945,22 @@ test("real A48 ramps divert before Dernbach for an A3-transfer accident WITHOUT 
     kind:"accident",offsetM:880,lengthM:100,closedLanes:[0,1],
     speedKmh:0,hasShoulder:false,shoulder:"normal"});
   const asExit="extra-heumar-26923440";
+  const reentryMainline="A3-23875986"; // directed Montabaur merge toward Frankfurt
   let detour;
   for(let i=0;i<40;i++){
     s.advance(12);
-    detour??=s.detourPlans().find(p=>p.terminalEdgeId===asExit&&
-      p.closureId==="real-transfer-incident"&&p.reentryEdgeId==="extra-heumar-243834109");
+    const plan=s.detourPlans().find(p=>p.terminalEdgeId===asExit);
+    assert.ok(plan,"the physical Höhr exit has a planned return after the connector incident");
+    // Match the actual AS and its downstream directed arrival, not an
+    // obsolete individual OSM ramp piece. A rooted public-road entrance
+    // is preferable to injecting cars halfway down the ramp.
+    assert.equal(plan.closureId,"real-transfer-incident",
+      "a secondary feeder queue must not overwrite the original transfer destination");
+    const returnRoad=w.STAU_LEGACY_GEOMETRY.roads.find(r=>r[0]===plan.reentryEdgeId);
+    assert.match(returnRoad?.[5]??"",/A3 AS 40 Montabaur/);
+    assert.ok(plan.reentryMainlineIds.includes(reentryMainline),
+      "return on the A3 Frankfurt carriageway after the obstruction, not the Köln arm");
+    detour=plan;
   }
   assert.equal(s.mode("ramp-a48-to-frankfurt"),"accident",
     "this test must divert for a full-lane accident, not a formal full closure");

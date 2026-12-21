@@ -159,7 +159,8 @@ for id,w in links.items():
 base=[r for r in base if not(r[1]=='ramp' and r[6] in ramp_ids)]
 data['roads']=base+main+ramps
 data['localRampBoundaryNodes']=[list(p) for p in sorted(local_boundaries)]
-old={(r[0],r[1]):r for r in data['junctions']}
+# Several unnumbered AS on one motorway must retain separate identities.
+old={(r[0],r[1] or r[2]):r for r in data['junctions']}
 for (ref,num,name),pts in junctions.items():
     key=(ref,num or name)
     if key not in old:old[key]=[ref,num,name,list(pts[0])]
@@ -167,3 +168,4 @@ data['junctions']=list(old.values())
 data['provenance']=str(data['provenance'])+'; OSM API relation/full + junction maps, Bonn–Ahr–Koblenz (2026-11-22)'
 path.write_text(prefix+'window.STAU_LEGACY_GEOMETRY='+json.dumps(data,ensure_ascii=False,separators=(',',':'))+';\n')
 print('Mainline:',collections.Counter(r[2] for r in main));print('Ramp components:',sorted(report.items()))
+
