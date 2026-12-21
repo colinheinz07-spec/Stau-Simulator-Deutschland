@@ -20,20 +20,24 @@ function scenario(kind){
   sim.setEvent({id:'incident',kind,edgeId:'incident',offsetM:200,lengthM:100,closedLanes:[0,1,2],speedKmh:0,hasShoulder:false,shoulder:'normal'});
   return sim;
 }
-test('distant accident or works on onward motorway cannot bypass next free AS from a feeder',()=>{
-  for(const kind of ['accident','roadworks','breakdown']){
+test('the next AS across a motorway transfer bounds voluntary feeder choices for every incident type',()=>{
+  for(const kind of ['accident','roadworks','breakdown','closure']){
     const sim=scenario(kind),fork=sim.edgeActivity('feed').lengthM/2;
-    let contrast=0,nextActive=false;
+    let contrast=0,nextActive=false,earlyActive=false;
     for(let i=0;i<80;i++){
       sim.advance(12);
       const total=sim.routingDelayToDestination('feed',fork,'incident');
       const next=sim.routingDelayToNextExitOnRoute('feed',fork,'incident');
       const early=sim.edgeActivity('early').diversionDemandFraction;
-      if(total>=45&&Number.isFinite(next)&&next<44){contrast++;assert.equal(early,0,`${kind}: remote ${total}, next AS ${next}`);}
-      if(sim.edgeActivity('next').diversionDemandFraction>0)nextActive=true;
+      if(total>=45&&Number.isFinite(next)&&next<45){contrast++;assert.equal(early,0,`${kind}: remote ${total}, next AS ${next}`);}
+      if(early>0){assert.ok(Number.isFinite(next)&&next>=45,`${kind}: upstream diversion needs actual 45-minute leg`);earlyActive=true;}
+      const late=sim.edgeActivity('next').diversionDemandFraction;
+      if(late>0)nextActive=true;
+      if(kind==='closure')assert.equal(late,1,'last lawful exit is compulsory for the formal closure');
       assert.ok(Math.abs(sim.totals().conservationResidual)<1e-6);
     }
     assert.ok(contrast>3,`${kind}: exercise a remote jam with a short next-exit approach`);
     assert.ok(nextActive,`${kind}: actual onward AS must divert as the queue grows`);
+    assert.ok(earlyActive,`${kind}: continue into genuine spillback above 45 minutes on the feeder route`);
   }
 });
