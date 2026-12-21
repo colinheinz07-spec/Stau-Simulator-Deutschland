@@ -2814,11 +2814,19 @@ function createLegacyTrafficScenario(data){
       }
       return {delay:total,queueDelay};
     };
+    // Distinct public exits along the actual directed route. Successive
+    // OSM branches of the current AS are one decision, not a second AS.
+    const originExitLabels=new Set(road.links.filter(t=>Math.abs(t.fromM-offset)<.2)
+      .map(t=>localTerminal(edges[t.to])).filter(Boolean).map(t=>junctionLabel(t).toLowerCase()));
     const nextExitOnSegment=(edge,start,end,initial)=>{
       if(edge.kind!=="mainline")return Infinity;
       let at=Infinity;
-      for(const turn of edge.links)if(turn.fromM>start+(initial ? .05 : -.05)&&turn.fromM<=end+.05&&
-        localTerminal(edges[turn.to])&&!blockedMovement(edge,turn))at=Math.min(at,turn.fromM);
+      for(const turn of edge.links){
+        if(turn.fromM<=start+(initial ? .05 : -.05)||turn.fromM>end+.05)continue;
+        const terminal=localTerminal(edges[turn.to]);
+        if(terminal&&!originExitLabels.has(junctionLabel(terminal).toLowerCase())&&
+          isUsableEscape(edge,turn))at=Math.min(at,turn.fromM);
+      }
       return Number.isFinite(at)?loss(edge,start,at).delay:Infinity;
     };
     const visit=(current,start,distance,seen,depth,usedRefs,lastCorridor)=>{
@@ -3755,6 +3763,17 @@ function createLegacyTrafficScenario(data){
     const leg=derivedFeederGateAhead(road,offset)?nextClosureDecisionDelay(road,offset):
       later?localDecisionDelay(road,offset):nextDecisionDelay(road,offset);
     if(Number.isFinite(leg))observed=Math.min(observed,leg);
+    // The feeder motorway may end at an AK before the actual incident.
+    // Its last AS is not necessarily the last decision on this destination
+    // route: continue over the real connector and measure only as far as
+    // the next available AS on the affected motorway. A remote queue must
+    // not cause a voluntary exit on a freely moving feeder (A560 -> A3 etc.).
+    // With no further exit before reaching a blocked connector itself, the
+    // observed approach delay remains the legitimate last-exit decision.
+    if(plan?.causeEdgeId){
+      const onwardLeg=directedDelayToCause(road,offset,plan.causeEdgeId,null,true);
+      if(Number.isFinite(onwardLeg))observed=Math.min(observed,onwardLeg);
+    }
     const preferred=preferredTransferDelay(road,offset,plan);
     return diversionShare(Math.min(observed,preferred??Infinity));
   }
@@ -6147,6 +6166,8 @@ function createLegacyTrafficScenario(data){
     routingDelayAhead:(id,offsetM=0,maxDistance=50000)=>byId.has(id)?measuredDelayAhead(byId.get(id),offsetM,maxDistance):null,
     routingDelayToDestination:(id,offsetM,targetId,targetOffset=null)=>byId.has(id)&&byId.has(targetId)?
       directedDelayToCause(byId.get(id),offsetM,targetId,targetOffset,false,true):null,
+    routingDelayToNextExitOnRoute:(id,offsetM,targetId)=>byId.has(id)&&byId.has(targetId)?
+      directedDelayToCause(byId.get(id),offsetM,targetId,null,true):null,
     physicalApproachDelay:(id,offsetM=0)=>byId.has(id)?
       physicalApproachQueueDelay(byId.get(id),offsetM,nextDistinctLocalExit(byId.get(id),offsetM)):0,
     routingDelayToNextExit:(id,offsetM=0)=>byId.has(id)?nextDecisionDelay(byId.get(id),offsetM):null,
