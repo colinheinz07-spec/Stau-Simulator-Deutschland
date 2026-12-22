@@ -921,6 +921,11 @@ async function startLegacyCanvas(existingMap=null){
     if(!pointers.size){tap=null;wasPinching=false;requestDraw();if(snapshotDirty||needsModelRefresh)requestPresentation();resumeSlice();}
   }
   canvas.addEventListener("pointerup",endPointer);
+  // A tap is already handled by pointerup. A subsequent compatibility
+  // click can otherwise hit the newly opened drawer or its backdrop.
+  canvas.addEventListener("touchend",e=>{
+    if(selected&&e.cancelable)e.preventDefault();
+  },{passive:false});
   // A native gesture interruption is never a tap. Drop stale captures so
   // the next drag can begin normally even if Safari interrupted a pinch.
   function cancelPointer(e){

@@ -30,7 +30,8 @@ def exercise(browser, name, width, height):
         x, y = [box[k]+box[dim]/2+(pt[i]-(a[i]+b[i])/2)*scale
                 for i, (k, dim) in enumerate([("x", "width"), ("y", "height")])]
         (page.touchscreen.tap if mobile else page.mouse.click)(x, y)
-        page.wait_for_selector("#reference-row:visible")
+        page.wait_for_selector("#detail-drawer.open #reference-row:visible")
+        page.wait_for_function("document.querySelector('#detail-drawer').getBoundingClientRect().bottom <= innerHeight+1")
         reference = page.locator("#detail-reference")
         print(name, page.locator("#detail-heading").inner_text(), reference.inner_text(),
               page.locator("#detail-capacity").inner_text(), flush=True)

@@ -134,6 +134,9 @@ test("SPCK Canvas boots from old OSM geometry without internet or Leaflet",async
   listeners.get("create-canvas:pointerup")(click);
   assert.equal(element("detail-drawer").classList.contains("open"),true,
     "tapping actual road geometry should open incident tools");
+  let consumed=false;
+  listeners.get("create-canvas:touchend")({cancelable:true,preventDefault(){consumed=true;}});
+  assert.equal(consumed,true,"no second click through the opened drawer");
   listeners.get("event-closure:click")();
   flushTimers();
   while(frames.length)frames.shift()();
