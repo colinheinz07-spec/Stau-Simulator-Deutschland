@@ -29,12 +29,13 @@ function check(sim,mandatory=false){
     const offset=sim.edgeActivity('a').lengthM;
     const leg=sim.localRoutingDecisionDelay('a',offset);
     const connected=sim.physicalApproachDelay('a',offset);
+    const next=sim.routingDelayToNextExit('a',offset);
+    if(next>6&&next<12)seenShort=true;
     const early=sim.edgeActivity('early').diversionDemandFraction;
     const late=sim.edgeActivity('last').diversionDemandFraction;
     if(leg<45){
       assert.equal(early,0,`premature voluntary exit: ${leg} min locally, ${connected} min connected`);
-      if(leg>6&&leg<12)seenShort=true;
-      if(connected>=45)remoteHeavy=true;
+      if(sim.routingDelayAhead('a',offset)>=45&&connected<45)remoteHeavy=true;
     }
     assert.ok(early<=sim.diversionShare(leg)+.005,`local ${leg} min: ${early}`);
     if(early>0)localActive=true;

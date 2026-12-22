@@ -12,7 +12,7 @@ async function scenario(){
 }
 
 test("large real AS have individual finite capacities and increased overnight service",async()=>{
-  const {s}=await scenario();
+  const {s,data}=await scenario();
   const exits=[
     ["extra-heumar-30449934",1050],
     ["extra-heumar-23781932",1100],
@@ -39,7 +39,8 @@ test("large real AS have individual finite capacities and increased overnight se
   assert.ok(sources.filter(p=>/Koblenz-Nord/.test(p.name)).reduce((n,p)=>n+p.peakVph,0)>=1200);
   assert.ok(sources.filter(p=>p.ref==="A61").reduce((n,p)=>n+p.peakVph,0)>=1299);
   assert.equal(sources.find(p=>p.id==="A48-824372860").peakVph,1900);
-  assert.equal(sources.filter(p=>p.ref==="A61"&&p.kind==="mainline").reduce((n,p)=>n+p.peakVph,0),6500);
+  assert.equal(sources.filter(p=>p.ref==="A61"&&p.kind==="mainline").reduce((n,p)=>n+p.peakVph,0),data.westRingAudit?3300:6500);
+  if(data.westRingAudit)assert.ok(s.directedPathInfo("extra-a1-koblenz","A61-30169400"));
   assert.ok(!sources.some(p=>p.ref==="A61"&&p.name.includes('AK Koblenz')),
     'mapped motorway transfers must not independently generate traffic');
 });
@@ -70,7 +71,13 @@ test("A61 through traffic remains independent of a closed A48 entry",async()=>{
   s.warmStart();
   for(let i=0;i<8;i++)s.advance(12);
   const feeders=s.sourceProfiles().filter(p=>p.ref==="A61"&&p.kind==="mainline");
-  assert.equal(feeders.length,2);
+  assert.equal(feeders.length,data.westRingAudit?1:2);
+  if(data.westRingAudit){
+    // No second artificial source at the A1/A61 boundary. Sample the
+    // southbound through stream on the real road as well as the northbound source.
+    assert.equal(s.edgeActivity("A61-30169400").source,false);
+    feeders.push({id:"A61-30169400"});
+  }
   assert.ok(feeders.every(p=>s.edgeActivity(p.id).enteredVph>350));
   s.setSimulationStart(Date.parse("2026-11-18T16:00:00+01:00"));
   s.warmStart();

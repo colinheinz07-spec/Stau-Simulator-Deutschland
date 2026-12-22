@@ -39,7 +39,9 @@ window.startLegacyFallback=async function(existingMap=null){
   await window.startLegacyCanvas(existingMap);
 };
 async function run(){
-  if(location.protocol==="file:"){
+  // Run the same worker, editor, routes and saved-event model on mobile
+  // previews and Pages. The independently built tile viewer is opt-in.
+  if(location.protocol==="file:"||new URLSearchParams(location.search).get("map")!=="tiles"){
     try{await window.startLegacyFallback();}
     catch(error){fail(error);}
     return;

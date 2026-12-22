@@ -50,10 +50,10 @@ test("24-hour closure: covered exits keep draining and a wide detour conserves v
   for(let i=0;i<1440;i++){
     const offset=s.edgeActivity("approach").lengthM* .825/.90;
     // The published decision belongs to the previous sampled state.
-    const previousLeg=s.routingDelayToNextExit("approach",offset);
+    const previousLeg=s.localRoutingDecisionDelay("approach",offset);
     s.advance(12);
     maxDelay=Math.max(maxDelay,s.routingDelayAhead("approach",0,Infinity));
-    const leg=s.routingDelayToNextExit("approach",offset);
+    const leg=s.localRoutingDecisionDelay("approach",offset);
     if(previousLeg<45&&leg<45)assert.equal(s.edgeActivity("early").diversionDemandFraction,0);
     if(s.edgeActivity("last").departedVph>100)drainingMinutes++;
   }

@@ -1,5 +1,14 @@
 # 🚗 Stau-Simulator Deutschland
 
+## Version 0.10.47 – Stauwellen und Umleitungen
+
+- Auf durchgehenden Fahrbahnen teilen sich kurze OSM-Abschnitte den verfügbaren Stauraum mit ihren Nachbarn. Brücken und Unterführungen bekommen dadurch keinen eigenen, künstlich langen Speicher. Abzweige, Fahrstreifenwechsel und Zufahrten bleiben getrennt.
+- Der gemessene Abfluss bestimmt die Geschwindigkeit. Bei wieder freier Strecke reagiert die Staufront schneller auf den steigenden Abfluss. Für echten Stillstand gilt weiterhin die gesonderte Reisezeitschätzung.
+- Freiwilliges Abfahren beginnt bei 45 Minuten relevantem Zeitverlust in Fahrtrichtung. Ein zusammenhängender Rückstau zählt über die nächste Anschlussstelle hinweg. Ein entfernter Stau hinter einer frei erreichbaren Ausfahrt löst dort keine pauschale Umleitung aus. Die letzte legale Ausfahrt vor einer unvermeidbaren Vollsperrung bleibt verpflichtend.
+- Die Tests vergleichen dieselbe Strecke mit und ohne kurze Brückenabschnitte. Sie prüfen außerdem den Abfluss in Diez, wenn sich die Rückstaus vor Montabaur und Diez verbinden und die nächste Ausfahrt bei Limburg aktiv wird.
+- Die stadtseitigen Zuflüsse für A559 Porz und A560 Richtung Bonn sind bei mehreren Autobahnzufahrten mit 950 bzw. 1.450 Kfz/h in der Spitze angesetzt. Das sind Modellannahmen, da weitere Verkehrsströme bereits über die A4 bzw. A3 zulaufen.
+- Web und mobile Vorschau nutzen standardmäßig dieselbe Simulation mit Worker. Die separate Kachelansicht bleibt bei vorhandenem Kartenimport über `?map=tiles` erreichbar.
+
 ## Version 0.10.44 – Kombination Leverkusen und Gremberg, kurze Staurampen und Kartenbedienung
 
 - **A4 Gremberg–Heumar bleibt offen**, auch wenn A3 Leverkusen-Zentrum–AK Leverkusen (beide Richtungen) und A1 Köln-Niehl–AK Leverkusen (beide Richtungen, mit Leverkusen-West) gesperrt werden. Eine Sperrung erst auf einer anschließend erreichten *anderen* Autobahn darf den gesamten durchgehenden Verkehr der A4 nicht an einer früheren lokalen Abfahrt herauszwingen.

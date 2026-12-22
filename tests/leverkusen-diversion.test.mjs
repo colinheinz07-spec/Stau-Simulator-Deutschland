@@ -20,7 +20,11 @@ test('A3 Leverkusen: long total congestion never activates freely reachable earl
   assert.ok(q&&q.routingDelayMin>=120,'actual multihour queue');
   const exit=s.edgeActivity('OSM-link-215665874');
   assert.ok(exit.diversionDemandFraction>0&&exit.diversionDemandFraction<1,'last mapped local exit remains voluntary');
-  assert.equal(s.edgeActivity('OSM-link-49142413').diversionDemandFraction,0,'earlier free approach is not activated by distant delay');
+  const approaches=s.exitApproaches('OSM-link-49142413');
+  assert.ok(approaches.length>0);
+  const local=Math.max(...approaches.map(a=>s.localRoutingDecisionDelay(a.edgeId,a.offsetM)));
+  assert.ok(local>=45&&s.edgeActivity('OSM-link-49142413').diversionDemandFraction>0,
+    'an exit with a connected local delay becomes active');
   assert.ok(exit.enteredVph>100&&exit.departedVph>100);
   assert.ok(s.jamSummaries().length>0,'congestion still grows in the actual network');
   assert.equal(s.edgeActivity('extra-osm-ramp-gap-2a232fbd3c75').diversionDemandFraction,0,'still clear earlier exit');

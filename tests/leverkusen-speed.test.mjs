@@ -52,11 +52,14 @@ test('a moving queue is not treated as a full standstill; time follows measured 
     const g=s.jamSummaries().sort((a,b)=>b.lengthM-a.lengthM)[0];assert.ok(g.lengthM>7000);
     if(count<3){
       assert.ok(g.meanKmh>1&&Number.isFinite(g.delayMin));
-      assert.ok(Math.abs(g.delayMin-g.lengthM*.06*(1/g.meanKmh-1/120))<.001);
+      const travel=g.lengthM*.06*(1/g.meanKmh-1/120);
+      assert.ok(g.delayMin>0&&g.delayMin<=travel+.001);
+      assert.equal(g.delayMin,g.routingDelayMin);
       assert.ok(s.edgeActivity('bad',100).departedVph>1000);
     }else{
       assert.ok(g.meanKmh<=1.1);assert.ok(s.edgeActivity('bad',100).departedVph<1e-8);
-      assert.ok(g.delayLowerBound&&g.delayMin===null,'no trustworthy ETA without discharge');
+      assert.ok(g.delayEstimated&&Number.isFinite(g.delayMin),'stationary estimate is explicitly marked');
+      assert.ok(Math.abs(g.delayMin-g.lengthM*.06*(1/.9-1/120))<.01);
     }
     assert.ok(Math.abs(s.totals().conservationResidual)<1e-6);groups.push(g);
   }

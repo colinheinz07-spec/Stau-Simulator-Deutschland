@@ -810,7 +810,7 @@ test("generic local roundabout with omitted public road is a usable exit, not an
   ];
   const s=(await engine())({roads});
   assert.equal(s.edgeActivity("entry").boundaryExit,true);
-  assert.equal(s.edgeActivity("entry").localDischargeVph,700);
+  assert.equal(s.edgeActivity("entry").localDischargeVph,950);
   assert.equal(s.reachable("circle-a"),false,"no trapped circulation on the omitted public-road junction");
   s.setSimulationStart(Date.parse("2026-11-13T15:00:00Z"));s.warmStart();
   s.setEvent({id:"full",edgeId:"blocked",kind:"closure",offsetM:0,lengthM:100,
@@ -923,13 +923,24 @@ test("Montabaur–Diez accident with open shoulder: no motorway reversal via Kob
   s.setSimulationStart(Date.parse("2026-11-13T14:00:00Z"));s.setDemandPercent(160);s.warmStart();
   s.setEvent({id:"crash",edgeId:"A3-35902835",kind:"accident",offsetM:300,lengthM:100,
     closedLanes:[0,1,2],speedKmh:40,shoulder:"open",hasShoulder:true});
+  const reached=new Set(),approaches=new Map(["extra-heumar-9055085","extra-heumar-132622449","extra-osm-link-132610113",
+    "extra-heumar-556849656","extra-heumar-132097323","extra-heumar-304267512",
+    "extra-heumar-29238748","extra-heumar-29242223","extra-heumar-146242812"].map(id=>[id,s.exitApproaches(id)]));
+  // A second queue may reach another junction during these 90 minutes.
+  // Never authorize an apparent remote bypass using only the primary delay.
   let maxDelay=0,spillback=false,westArmPeak=0;
   for(let i=0;i<90;i++){
     s.advance(12);
-    const ac=s.detourRouteAccounting();
-    const wideTargets=new Set(s.wideDetourRoutes("crash").map(r=>r.targetEdgeId));
-    assert.ok(ac.every(a=>!a.terminalEdgeId.startsWith("A3-")||wideTargets.has(a.terminalEdgeId)||a.assigned<1),
-      "no purported motorway bypass can rejoin the A3 before the crash: "+JSON.stringify(ac));
+    for(const [id,points] of approaches)
+      if(points.some(p=>s.localRoutingDecisionDelay(p.edgeId,p.offsetM)>=45))reached.add(id);
+    // Other queues can independently activate routes in the opposite
+    // direction. Inspect the targets of THIS crash, not network-wide totals.
+    for(const bypass of s.validatedMotorwayBypasses("crash")){
+      assert.notEqual(bypass.targetEdgeId,"A3-126500245","Leverkusen is upstream of the accident");
+      assert.ok(!bypass.motorways.includes("A48"),"no motorway reversal via Koblenz");
+      assert.ok(s.directedPathInfo("A3-35902835",bypass.targetEdgeId),
+        "rejoin the correct carriageway downstream of the crash");
+    }
     if(i>=25)westArmPeak=Math.max(westArmPeak,s.edgeActivity("ramp-a3-to-a48-from-koeln").enteredVph);
     const jams=s.jamSummaries();
     for(const g of jams)if(s.queueRoadInfo(g).direction==="A3-frankfurt")
@@ -945,10 +956,10 @@ test("Montabaur–Diez accident with open shoulder: no motorway reversal via Kob
   assert.ok(assigned("extra-heumar-26923440")>10&&assigned("extra-heumar-4452557")>100,
     "A48 Frankfurt-bound drivers really leave at Höhr or on the Köln arm at Ransbach: "+JSON.stringify(ac));
   assert.ok(spillback,"the overloaded physical exit must queue back onto A3");
-  for(const id of ["extra-heumar-9055085","extra-heumar-132622449","extra-osm-link-132610113",
-    "extra-heumar-556849656","extra-heumar-132097323","extra-heumar-304267512",
-    "extra-heumar-29238748","extra-heumar-29242223","extra-heumar-146242812"])
-    assert.ok(assigned(id)<1,"distant feeder has a later uncongested exit: "+id);
+  for(const [id,points] of approaches){
+    if(assigned(id)>=1)assert.ok(reached.has(id),
+      "a distant exit needs a measured through delay on one of its own approaches: "+id+" "+JSON.stringify(points));
+  }
   conservation(s.totals());
 });
 
@@ -1055,7 +1066,9 @@ test("real AS entrance branches supply model traffic, not a placeholder flow",as
   sim.setSimulationStart(Date.parse("2026-11-18T04:45:00Z"));sim.warmStart();
   for(const [id,kind,,,,name] of w.STAU_LEGACY_GEOMETRY.roads)
     if(kind==="ramp"&&/\bAS\b.*· Auffahrt/.test(name)&&sim.hasEdge(id))
-      assert.ok(sim.reachable(id),"every active signed AS entrance is connected: "+name);
+      if(sim.hasMotorwayConnection(id))
+        assert.ok(sim.reachable(id),"every connected signed AS entrance has a source: "+name);
+      else assert.ok(!sim.edgeActivity(id).source,"a cut-off ramp cannot create trips: "+name);
   for(let i=0;i<12;i++)sim.advance(12);
   for(const way of [1205439413,1214314273,243583895,807709861]){
     const a=sim.edgeActivity("extra-heumar-"+way);
@@ -1837,7 +1850,13 @@ test("Friday peak near Montabaur and on A48 retains substantial directional flow
   // 2500 Koblenz). The westbound section is supplied by A3 transfers,
   // not its own full free-standing boundary generator.
   assert.ok(sim.edgeActivity("A48-108889855").sectionVph>1900);
-  assert.ok(sim.edgeActivity("A48-25819360").sectionVph>2800);
+  // The AK Koblenz merge is supplied by the revised western map cut
+  // (1,900 peak) and the A61, not the combined downstream peak of 3,200.
+  const west=sim.edgeActivity("A48-24351899").departedVph;
+  const transfer=sim.edgeActivity("OSM-link-319682493").departedVph;
+  const merged=sim.edgeActivity("A48-25819360").sectionVph;
+  assert.ok(west>1200&&transfer>400&&merged>1900);
+  assert.ok(Math.abs(merged-west-transfer)<25,"both actual streams reach the merge");
   conservation(sim.totals());
 });
 

@@ -9,7 +9,8 @@ self.document={createElement:()=>({}),head:{append(script){
 }}};
 importScripts("./bedarfsumleitungen.js");
 delete self.document;
-importScripts("./offline-traffic.js");
+// Forward the browser's release key while keeping file-based previews valid.
+importScripts("./offline-traffic.js"+(self.location?.search||""));
 const model=self.createLegacyTrafficScenario(self.STAU_LEGACY_GEOMETRY);
 const ids=self.STAU_LEGACY_GEOMETRY.roads.map(r=>r[0]).filter(id=>model.hasEdge(id));
 let revision=0,running=false,timer=null,steps=0,batchStart=0,selection=null;

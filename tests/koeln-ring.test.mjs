@@ -17,13 +17,20 @@ test('Cologne ring: A1 continuously linked from Cologne-West to Leverkusen; A57/
     assert.ok(roads.length>=15,ref);
     for(const r of roads){assert.ok(s.reachable(r[0]),r[0]);assert.equal(s.edgeActivity(r[0]).capacityVph,r[3]*1800);}
     const sources=s.sourceProfiles().filter(p=>p.ref===ref&&p.kind==='mainline'&&(ref!=='A59'||/Düsseldorf|Leverkusen/.test(p.name)));
-    assert.equal(sources.length,2,ref);
+    // The west extension feeds A1 Dortmund directly from A61 Nord.
+    assert.equal(sources.length,ref==='A1'&&data.westRingAudit?1:2,ref);
+    if(ref==='A1'&&data.westRingAudit)
+      assert.ok(s.directedPathInfo('A61-55751508','extra-a1-dortmund'));
     assert.ok(sources.every(p=>p.peakVph>0));
   }
   for(const name of ['Köln-Lövenich','Köln-Bocklemünd','AK Köln-Nord','Köln-Longerich','Köln-Niehl','AK Leverkusen-West','Köln-Chorweiler','Köln-Bickendorf']){
     const ramps=data.roads.filter(r=>r[1]==='ramp'&&r[5].includes(name));
     assert.ok(ramps.length>=3,name);
-    for(const r of ramps)assert.ok(s.reachable(r[0]),r[0]);
+    const connected=ramps.filter(r=>s.entryIncomingCount(r[0])||s.edgeActivity(r[0])?.connections);
+    assert.ok(connected.length>=2,name);
+    for(const r of connected)assert.ok(s.reachable(r[0]),r[0]);
+    for(const r of ramps.filter(r=>!connected.includes(r)))
+      assert.equal(s.edgeActivity(r[0]).source,false,'isolated fragment '+r[0]);
   }
   const row=id=>data.roads.find(r=>r[0]===id);
   assert.equal(row('A1-7854060')[3],3);

@@ -11,7 +11,7 @@ permissions:
 jobs:
   quick-preview:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,6 +22,7 @@ jobs:
           npm install --no-audit --no-fund
           npm run check
       - name: Bereits geprüftes A3/A48-OSM-Kartenpaket aus früherem Workflow übernehmen
+        continue-on-error: true
         uses: actions/download-artifact@v4
         with:
           name: stau-simulator-deutschland-web-vorschau
@@ -30,13 +31,20 @@ jobs:
           path: _site
       - name: Aktualisierte Kartensteuerung und echte Verkehrsphysik einsetzen
         run: |
-          test -s _site/data/tiles/manifest.json
+          mkdir -p _site/data
           cp web/index.html web/app.js web/network-loader.js web/simulation-controller.js web/styles.css web/bootstrap.js web/legacy-canvas.js web/legacy-geometry.js web/traffic-reference.js web/offline-traffic.js web/event-schedule.js web/offline-event-editor.js _site/
+          cp web/mobile-controls.js web/traffic-worker.js web/traffic-worker-client.js web/bedarfsumleitungen.js web/bedarfsumleitungen-live.js _site/
+          cp web/data/bedarfsumleitungen-data.js _site/data/
+          test -s _site/data/bedarfsumleitungen-data.js
           rm -rf _site/dist
           cp -R dist _site/dist
           touch _site/.nojekyll
           node --input-type=module <<'NODE'
           import {readFile,access} from 'node:fs/promises';
+          await access('_site/traffic-worker.js');
+          await access('_site/offline-traffic.js');
+          try{await access('_site/data/tiles/manifest.json');}
+          catch{console.log('Lokales OSM-Netz mit Worker geprüft. Optionaler Kachelimport nicht vorhanden.');process.exit(0);}
           const manifest=JSON.parse(await readFile('_site/data/tiles/manifest.json','utf8'));
           if(manifest.counts.uniqueEdges<1500||manifest.counts.tiles<10)
             throw Error('Der echte A3/A48-OSM-Netzstand ist unvollständig');

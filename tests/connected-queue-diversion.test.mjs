@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {runInNewContext} from "node:vm";
-test("a connected remote queue cannot override the 45-minute threshold to the next AS",()=>{
+test("a through queue crossing a later exit keeps both exit decisions active",()=>{
   const window={};
   for(const path of ["web/traffic-reference.js","web/offline-traffic.js"])
     runInNewContext(readFileSync(path,"utf8"),{window});
@@ -17,9 +17,14 @@ test("a connected remote queue cannot override the 45-minute threshold to the ne
   s.setDemandPercent(150);s.warmStart();
   s.setEvent({id:"x",kind:"accident",edgeId:"c",offsetM:3000,lengthM:100,closedLanes:[0,1,2],speedKmh:0,shoulder:"normal",hasShoulder:false});
   for(let i=0;i<30;i++)s.advance(12);
-  assert.ok(s.jamSummaries().some(g=>g.startEdgeId==="a"&&g.endEdgeId==="c"&&g.routingDelayMin>45));
+  const offset=s.edgeActivity("a").lengthM;
+  const connected=s.physicalApproachDelay("a",offset);
+  assert.ok(connected>45);
+  assert.ok(Math.abs(s.localRoutingDecisionDelay("a",offset)-connected)<.1,
+    "overlapping local and connected losses are counted once");
   assert.ok(s.routingDelayToNextExit("a",s.edgeActivity("a").lengthM-.1)<45);
-  assert.equal(s.edgeActivity("out").diversionDemandFraction,0);
+  assert.ok(s.edgeActivity("out").diversionDemandFraction>0);
+  assert.ok(s.edgeActivity("out").departedVph>300);
   assert.ok(s.edgeActivity("out2").diversionDemandFraction>0);
   assert.ok(Math.abs(s.totals().conservationResidual)<1e-6);
 });

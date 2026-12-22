@@ -52,21 +52,64 @@ test('simultaneous Heumar north/south closures preserve normal Poll and Flughafe
   assert.equal(s.edgeActivity('extra-a4-olpe',gate+250).sectionVph,0,'no traffic crosses the closed mainline gate');
 });
 
-test('real A3 accident: Diez does not voluntarily divert while the next AS is less than 45 minutes away',async()=>{
+test('real A3 accident: Diez drains a connected queue and ignores a separate downstream delay',async()=>{
   const s=await scenario([]);
   s.setSimulationStart(Date.parse('2026-11-13T13:00:00Z'));s.setDemandPercent(140);s.warmStart();
   s.setEvent({id:'incident',edgeId:'A3-35484178',offsetM:100,kind:'accident',lengthM:200,
     closedLanes:[0,1],speedKmh:50,shoulder:'normal',hasShoulder:false});
-  const fork='A3-326086102',exit='extra-heumar-1382318961';
+  const fork='A3-326086101',exit='extra-heumar-1382318961',at=s.edgeActivity(fork).lengthM;
   assert.ok(s.detourDestinations('incident').some(name=>name.includes('Ransbach-Baumbach')));
-  let observed=0;
-  for(let i=0;i<45;i++){
+  let observed=0,clear=0,previous=0;
+  for(let i=0;i<60;i++){
     s.advance(12);
-    const a=s.edgeActivity(exit),delay=s.routingDelayAhead(fork,0),next=s.routingDelayToNextExit(fork,0);
-    if(delay<45)assert.equal(a.diversionDemandFraction,0);
-    if(delay>=65&&next<30){observed++;assert.equal(a.diversionDemandFraction,0,'remote queue totals are not local AS-to-AS delay');}
+    const a=s.edgeActivity(exit),delay=s.localRoutingDecisionDelay(fork,at);
+    if(delay<45){
+      assert.equal(a.diversionDemandFraction,0);
+      if(s.routingDelayAhead(fork,at)>45)clear++;
+    }
+    if(previous>50&&delay>50&&s.routingDelayToNextExit(fork,at)<30){
+      observed++;
+      assert.ok(a.diversionDemandFraction>0,"Diez must stay active during spillback");
+      assert.ok(a.enteredVph>300&&a.departedVph>250,"vehicles actually use the exit ramp");
+    }
+    previous=delay;
     assert.equal(s.edgeActivity('extra-heumar-1382318661').diversionDemandFraction,0,'opposite carriageway is not affected');
     assert.ok(Math.abs(s.totals().conservationResidual)<1e-6);
   }
-  assert.ok(observed>=3,'test must include a distant severe queue with a short next-AS interval');
+  assert.ok(observed>=3,'a short leg within the longer queue');
+  assert.ok(clear>0,'a separate distant queue must also be exercised');
+});
+
+test('A3 northbound closure after Montabaur: Diez keeps serving as queues join and the preceding exit activates',async()=>{
+  const window={};
+  for(const name of ['traffic-reference','legacy-geometry','offline-traffic'])
+    new Function('window',await readFile('web/'+name+'.js','utf8'))(window);
+  const data=window.STAU_LEGACY_GEOMETRY;
+  // Real OSM corridor including AS 40, 41 and the Limburg exits. Keep
+  // both directions, on-ramps, local capacities and the actual gate.
+  data.roads=data.roads.filter(r=>r[2]==='A3'&&r[4][0][0]>50.1&&r[4][0][0]<50.62&&r[4][0][1]>7.45);
+  const s=window.createLegacyTrafficScenario(data);
+  s.setSimulationStart(Date.parse('2026-12-24T05:30:00+01:00'));
+  s.setDemandPercent(180);s.warmStart();
+  const gate=s.setEvent({id:'sperre',edgeId:'A3-35484178',offsetM:100,lengthM:200,kind:'closure',
+    closedLanes:[0,1,2],speedKmh:0,shoulder:'normal',hasShoulder:false});
+  assert.match(gate.closureFrom,/Montabaur/);assert.match(gate.closureTo,/Dernbach/);
+  const fork='A3-326086101',at=s.edgeActivity(fork).lengthM;
+  let firstDiez,firstLimburg,persistent=0;
+  for(let minute=1;minute<=150;minute++){
+    s.advance(12);
+    const diez=s.edgeActivity('extra-heumar-1382318961');
+    const limburg=s.edgeActivity('extra-heumar-4007900');
+    const delay=s.localRoutingDecisionDelay(fork,at);
+    if(diez.diversionDemandFraction>0)firstDiez??=minute;
+    if(limburg.diversionDemandFraction>0)firstLimburg??=minute;
+    if(firstLimburg&&delay>60){
+      assert.ok(diez.diversionDemandFraction>0&&diez.enteredVph>250&&diez.departedVph>300,
+        'flow at AS 41, minute '+minute+' with '+delay+' minutes remaining');
+      persistent++;
+    }
+    assert.equal(s.edgeActivity('extra-heumar-5201206').diversionDemandFraction,1);
+    assert.ok(Math.abs(s.totals().conservationResidual)<1e-6);
+  }
+  assert.ok(firstDiez>0&&firstLimburg>firstDiez&&persistent>=25);
 });
