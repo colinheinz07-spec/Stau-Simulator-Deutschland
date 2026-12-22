@@ -118,6 +118,7 @@ function legacyLaneProfile(row,count,meters,junctions){
   });
 }
 const lanesAt=(edge,k)=>edge.cellLanes?.[k]??edge.lanes;
+const laneRateAt=(edge,k)=>edge.laneRates?.[k]??edge.capacityPerLane;
 const storageAt=(edge,k)=>edge.jamPerCell*lanesAt(edge,k)/edge.lanes;
 const blocksCell=(edge,k,event)=>event.kind==="closure"||
   event.shoulder!=="open"&&event.closedLanes.filter(lane=>lane<lanesAt(edge,k)).length===lanesAt(edge,k);
@@ -737,6 +738,64 @@ function createLegacyTrafficScenario(data){
     if(/a59-bonn|a555-bonn|a1-koblenz|a559-porz/.test(key))return lat;
     return key.endsWith("-sued")?-lat:key.endsWith("-nord")?lat:-lon;
   }
+  const mainlineBack=new Map();
+  for(const upstream of edges){
+    if(upstream.kind!=="mainline")continue;
+    for(const turn of upstream.links){
+      const downstream=edges[turn.to];
+      if(downstream.kind!=="mainline"||downstream.ref!==upstream.ref||
+        turn.fromCell!==upstream.n-1||turn.toCell!==0)continue;
+      const back=mainlineBack.get(downstream.id)||[];
+      if(!back.includes(upstream))back.push(upstream);
+      mainlineBack.set(downstream.id,back);
+    }
+  }
+  const mainlineNext=new Map();
+  for(const upstream of edges){
+    if(upstream.kind!=="mainline")continue;
+    mainlineNext.set(upstream.id,[...new Set(upstream.links
+      .filter(turn=>turn.fromCell===upstream.n-1&&turn.toCell===0)
+      .map(turn=>edges[turn.to])
+      .filter(next=>next.kind==="mainline"&&next.ref===upstream.ref))]);
+  }
+  const navigationSampleCache=new Map();
+  function pointAt(edge,offset){
+    const points=rowById.get(edge.id)[4],cumulative=pointMetres.get(edge.id);
+    const at=Math.max(0,Math.min(edge.lengthM,Number(offset)||0));
+    const index=cumulative.findIndex(m=>m>=at),i=index===-1?points.length-1:Math.max(1,index);
+    const a=points[i-1],b=points[i],t=(at-cumulative[i-1])/Math.max(.001,cumulative[i]-cumulative[i-1]);
+    const point=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+    return point;
+  }
+  function travelSample(edge){
+    if(!navigationSampleCache.has(edge.id))navigationSampleCache.set(edge.id,
+      traffic.navigationTravelPoints(edge,e=>mainlineBack.get(e.id)||[],e=>mainlineNext.get(e.id)||[],
+        e=>rowById.get(e.id)[4],e=>e.lengthM));
+    return navigationSampleCache.get(edge.id);
+  }
+  // One profile per physical cell, including the long, unsplit urban Ways.
+  // Cache geometry and matches once. Counts describe initial stock and real
+  // entries only. Passing a counter never creates or deletes a vehicle.
+  function profileAt(edge,metre=0){
+    const k=Math.max(0,Math.min(edge.n-1,Math.floor(metre/edge.cellLength)||0));
+    return edge.profiles?.[k]??traffic.referenceForRoad(rowById.get(edge.id));
+  }
+  if(traffic.stationCount)for(const edge of edges){
+    if(edge.kind!=="mainline"||!edge.ref)continue;
+    const row=rowById.get(edge.id),travel=travelSample(edge);
+    edge.profiles=[];edge.laneRates=new Uint16Array(edge.n);
+    for(let k=0;k<edge.n;k++){
+      const centre=(k+.5)*edge.cellLength;
+      const profile=traffic.referenceForRoad(row,pointAt(edge,centre),travel);
+      edge.profiles.push(profile);
+      const lanes=lanesAt(edge,k);
+      edge.laneRates[k]=traffic.laneCapacity(profile.section,lanes);
+      edge.cellCapacityVph[k]=edge.cellReceivingVph[k]=edge.laneRates[k]*lanes;
+    }
+    // Size the numerical minimum to the largest transfer in this Way.
+    edge.capacityPerLane=Math.max(...edge.laneRates);
+    edge.jamPerCell=edge.lanes*Math.max(130*edge.cellLength/1000,2*edge.capacityPerLane*5/3600);
+  }
   const sources=[],componentSeen=new Set(),directedCorridorIds=new Map(),corridorLengths=new Map();
   let sourceComponents=0,unservedComponents=0;
   // An interchange-fed motorway start is not an external demand boundary.
@@ -768,7 +827,7 @@ function createLegacyTrafficScenario(data){
     // source. But a real map-cut motorway >= 1.5 km must receive arrivals.
     if(totalLength<1500)continue;
     const possible=component.filter(edge=>!edge.mainlineIncomingAtStart&&!transferFedStarts.has(edge.index))
-      .map(edge=>({edge,profile:traffic.referenceForRoad(rowById.get(edge.id))}))
+      .map(edge=>({edge,profile:profileAt(edge)}))
       .filter(x=>x.profile.peakVph>0);
     if(!possible.length){
       if(!component.some(edge=>transferFedStarts.has(edge.index)))unservedComponents++;
@@ -777,15 +836,17 @@ function createLegacyTrafficScenario(data){
     possible.sort((a,b)=>upstreamRank(b.edge,b.profile.key)-upstreamRank(a.edge,a.profile.key)
       ||b.edge.lengthM-a.edge.lengthM);
     const {edge,profile}=possible[0];
-    edge.source=true;edge.referencePeakVph=profile.peakVph;
+    edge.source=true;edge.sourceProfile=profile;edge.referencePeakVph=profile.peakVph;
     // Real map boundaries at the Gelsdorf/B257 and west A48 cuts carry
     // only their own traffic, not the full downstream motorway peak.
-    if(edge.id==="A565-16799872")edge.referencePeakVph=650;
-    if(edge.id==="A48-824372860")edge.referencePeakVph=1900;
+    if(edge.id==="A565-16799872")edge.referencePeakVph=profile.section?profile.peakVph*.40:650;
+    if(!profile.section&&edge.id==="A48-824372860")edge.referencePeakVph=1900;
     // City-side boundary demand excludes motorway transfers already
     // injected by the network. The reference peaks cover the combined
     // corridor after the A4 (Porz) and A3 (Siegburg) approaches.
-    const urbanBoundary={"extra-a559-porz":950,"extra-a560-bonn":1450}[edge.id];
+    const urbanBoundary=profile.section?
+      profile.peakVph*({"extra-a559-porz":.32,"extra-a560-bonn":.52}[edge.id]||0):
+      {"extra-a559-porz":950,"extra-a560-bonn":1450}[edge.id];
     if(urbanBoundary&&edges.filter(r=>motorwayFedRamps.has(r.index)&&
       r.links.some(t=>t.to===edge.index)).length>=2)edge.referencePeakVph=urbanBoundary;
     edge.directionKey=profile.key;sources.push(edge);sourceComponents++;
@@ -880,7 +941,8 @@ function createLegacyTrafficScenario(data){
     const label=originLabel(edge);
     if(!label&&!isLocalEntrance(edge))continue;
     const row=rowById.get(edge.id);
-    let realDestinations=rampMainlineArrivals(edge).map(x=>x.road).filter(target=>
+    const arrivals=rampMainlineArrivals(edge);
+    let realDestinations=arrivals.map(x=>x.road).filter(target=>
       target.kind==="mainline"&&target.ref&&(hasContinuousMainline(target)||
         /^(A1|A57|A565|A61|A571|A573)$/.test(target.ref)&&
         (corridorLengths.get(directedCorridorIds.get(target.index))||0)>=1500));
@@ -900,12 +962,12 @@ function createLegacyTrafficScenario(data){
       const representative=corridorRepresentative.get(corridor);
       const representativeRow=rowById.get(representative.id);
       const rowWithRef=[row[0],row[1],inferredRef,row[3],representativeRow[4],label||row[5]];
-      const profile=traffic.referenceForRoad(representativeRow);
-      // The junction name (e.g. Bonn-Vilich) is not a travel direction.
-      // Use the motorway representative's direction for the demand profile;
-      // only the local entrance percentage comes from the junction label.
-      const labelPeak=traffic.referenceForRoad(rowWithRef).peakVph;
-      const peak=labelPeak>0?traffic.junctionEntryPeak(rowWithRef)*profile.peakVph/labelPeak:0;
+      // Use the receiving carriageway at this actual merge, including
+      // entrances sharing a long OSM Way. Preserve the signed routing key.
+      const arrival=arrivals.find(a=>directedCorridorIds.get(a.road.index)===corridor);
+      const base=profileAt(representative);
+      const profile=arrival.road.profiles?{...profileAt(arrival.road,arrival.metre),key:base.key}:base;
+      const peak=traffic.junctionEntryPeak(rowWithRef,profile);
       if(peak<=0)continue;
       // Repeated copies/fragments for the same signed AS→direction must never
       // create repeated independent 500 Kfz/h traffic generators.
@@ -948,7 +1010,7 @@ function createLegacyTrafficScenario(data){
   for(const {origins,profile,peak} of distinctOnramps.values())for(const edge of origins){
     if(!edge.source){sources.push(edge);edge.referencePeakVph=0;edge.localProfiles=[];}
     edge.source=true;edge.localOrigin=true;edge.referencePeakVph+=peak/origins.length;
-    edge.localProfiles.push({key:profile.key,peak:peak/origins.length});
+    edge.localProfiles.push({key:profile.key,profile,peak:peak/origins.length});
     edge.directionKey=profile.key;
     // The link has one confirmed receiving motorway even if its Way omitted
     // a ref tag, allowing the correct time-of-day demand profile.
@@ -966,6 +1028,7 @@ function createLegacyTrafficScenario(data){
       // veh/h ramp. Reserve headroom for the Friday peak multiplier.
       const peak=Math.min(1300,westernBoundary.referencePeakVph*.55)/Math.max(1,feeders.length);
       edge.source=true;edge.externalTransferOrigin=true;edge.referencePeakVph=peak;
+      edge.sourceProfile=westernBoundary.sourceProfile;
       edge.directionKey="A48-dernbach";sources.push(edge);
     }
     westernBoundary.referencePeakVph-=feeders.reduce((n,e)=>n+e.referencePeakVph,0);
@@ -1252,7 +1315,6 @@ function createLegacyTrafficScenario(data){
   // Two REAL junction boundaries on the same directed carriageway define
   // a motorway full closure, not the mouse position or a 200 m OSM Way.
   // The chain uses original vertex-connected mainline links only.
-  const mainlineBack=new Map();
   const landmarkCache=new Map();
   const exitServiceCache=new Map();
   function servesLocalExit(start,junction){
@@ -1293,25 +1355,6 @@ function createLegacyTrafficScenario(data){
       for(const parent of parents.get(id)||[])seeds.push(parent);
     }
     return result;
-  }
-  for(const upstream of edges){
-    if(upstream.kind!=="mainline")continue;
-    for(const turn of upstream.links){
-      const downstream=edges[turn.to];
-      if(downstream.kind!=="mainline"||downstream.ref!==upstream.ref||
-        turn.fromCell!==upstream.n-1||turn.toCell!==0)continue;
-      const back=mainlineBack.get(downstream.id)||[];
-      if(!back.includes(upstream))back.push(upstream);
-      mainlineBack.set(downstream.id,back);
-    }
-  }
-  const mainlineNext=new Map();
-  for(const upstream of edges){
-    if(upstream.kind!=="mainline")continue;
-    mainlineNext.set(upstream.id,[...new Set(upstream.links
-      .filter(turn=>turn.fromCell===upstream.n-1&&turn.toCell===0)
-      .map(turn=>edges[turn.to])
-      .filter(next=>next.kind==="mainline"&&next.ref===upstream.ref))]);
   }
   function junctionsOn(edge){
     if(landmarkCache.has(edge.id))return landmarkCache.get(edge.id);
@@ -1922,7 +1965,7 @@ function createLegacyTrafficScenario(data){
         x.fromM<(k+1)*edge.cellLength-.001&&x.toM>k*edge.cellLength+.001&&
         x.event.speedKmh>0&&x.event.speedKmh<=45);
       if(limited||sampled<edge.freeKmh*.65||
-        edge.cellReceivingVph[k]<edge.lanes*edge.capacityPerLane*.65)
+        edge.cellReceivingVph[k]<lanesAt(edge,k)*laneRateAt(edge,k)*.65)
         return Math.min(sampled,edge.cellThroughVph[k]*edge.cellLength/(1000*count));
     }
     return sampled;
@@ -2141,7 +2184,7 @@ function createLegacyTrafficScenario(data){
       const head=heads[0],road=byId.get(head.edgeId),k=Math.max(0,Math.min(road.n-1,Math.ceil(head.toM/road.cellLength)-1));
       const isExit=road.kind==="mainline"&&exitBacklogAtHead(road,head.toM);
       const effectiveLength=travelLength(road,5);
-      const nominal=lanesAt(road,k)*road.capacityPerLane;
+      const nominal=lanesAt(road,k)*laneRateAt(road,k);
       const through=throughOccupancy(road,k);
       const branchCount=Math.max(0,road.stock[k]-through.count);
       const separateExit=isExit&&branchCount>.1&&road.branchExposure[k]>.1;
@@ -2264,17 +2307,8 @@ function createLegacyTrafficScenario(data){
   const queueLocationCache=new Map();
   // The display direction is taken from a connected motorway sample, not
   // the heading of a tiny Way or the peak-demand profile's corridor name.
-  const navigationSampleCache=new Map();
   function destinationAt(edge,offset,route=false){
-    const points=rowById.get(edge.id)[4],cumulative=pointMetres.get(edge.id);
-    const at=Math.max(0,Math.min(edge.lengthM,Number(offset)||0));
-    const index=cumulative.findIndex(m=>m>=at),i=index===-1?points.length-1:Math.max(1,index);
-    const a=points[i-1],b=points[i],t=(at-cumulative[i-1])/Math.max(.001,cumulative[i]-cumulative[i-1]);
-    const point=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
-    if(!navigationSampleCache.has(edge.id))navigationSampleCache.set(edge.id,
-      traffic.navigationTravelPoints(edge,e=>mainlineBack.get(e.id)||[],e=>mainlineNext.get(e.id)||[],
-        e=>rowById.get(e.id)[4],e=>e.lengthM));
-    return (route?traffic.navigationRoute:traffic.navigationDestination)(edge.ref,point,navigationSampleCache.get(edge.id));
+    return (route?traffic.navigationRoute:traffic.navigationDestination)(edge.ref,pointAt(edge,offset),travelSample(edge));
   }
   function rampDestination(edge,role,route=false){
     let arrivals=[];
@@ -2352,7 +2386,7 @@ function createLegacyTrafficScenario(data){
     };
     if(queueLocationCache.has(key))return annotate(queueLocationCache.get(key));
     const info={ref:anchor.ref,kind:anchor.kind,name:anchor.name,
-      direction:traffic.referenceForRoad(rowById.get(anchor.id)).key};
+      direction:profileAt(anchor).key};
     if(anchor.kind==="mainline"){
       const from=motorwayCorridor(start,Math.min(start.lengthM-.01,Math.max(.01,startM+.01)));
       const to=motorwayCorridor(end,Math.min(end.lengthM-.01,Math.max(.01,endM-.01)));
@@ -2423,7 +2457,7 @@ function createLegacyTrafficScenario(data){
       edge.cellSpeedMovement.fill(0);edge.cellSpeedExposure.fill(0);
       edge.branchSpeed.fill(edge.freeKmh);edge.branchMovement.fill(0);edge.branchExposure.fill(0);
       edge.cellThroughVph.fill(0);edge.cellIncomingVph.fill(0);edge.queueAge.fill(0);edge.zeroFlowAge.fill(0);edge.predictedThroughLoss.fill(-1);
-      for(let k=0;k<edge.n;k++)edge.cellCapacityVph[k]=edge.cellReceivingVph[k]=edge.capacityPerLane*lanesAt(edge,k);
+      for(let k=0;k<edge.n;k++)edge.cellCapacityVph[k]=edge.cellReceivingVph[k]=laneRateAt(edge,k)*lanesAt(edge,k);
       edge.lastProfileMinute=-1;edge.profileFactor=0;
       edge.enteredVph=0;edge.departedVph=0;edge.lastInventoryChange=0;edge.lastBalanceResidual=0;
     }
@@ -2444,14 +2478,14 @@ function createLegacyTrafficScenario(data){
     updateEffects();
     for(const edge of edges){
       if(edge.kind!=="mainline"||!edge.ref)continue;
-      const row=rowById.get(edge.id),profile=traffic.referenceForRoad(row);
+      if(edge.profiles&&!reachable.has(edge.id))continue;
+      const profile=profileAt(edge);
       if(profile.peakVph<=0)continue;
-      const desired=profile.peakVph*(demandPercent/100)*
-        traffic.profileFactor(profile.key,edge.ref,clockMs(),row[4]);
       // A normal free-flow density is vehicles/hour divided by km/hour.
       // CTM jam occupancy (130 vehicles/km per lane) is not a demand source.
       for(let k=0;k<edge.n;k++){
-        const service=edge.capacityPerLane*lanesAt(edge,k);
+        const desired=traffic.sectionRate(edge.profiles?.[k]??profile,clockMs())*demandPercent/100;
+        const service=laneRateAt(edge,k)*lanesAt(edge,k);
         const vehiclesPerKm=Math.min(desired,service*.92)/edge.freeKmh;
         const perCell=Math.min(storageAt(edge,k)*.22,vehiclesPerKm*edge.gridLength/1000);
         // A closure already active at simulation start is empty. Only
@@ -2490,10 +2524,12 @@ function createLegacyTrafficScenario(data){
   function sourceFactor(edge,time){
     const minute=Math.floor(time/60000);
     if(edge.lastProfileMinute!==minute){
-      const factor=key=>traffic.profileFactor(key,edge.externalTransferOrigin?"A48":edge.ref,
-        time,rowById.get(edge.id)[4],edge.externalTransferOrigin?"mainline":edge.kind);
-      edge.profileFactor=edge.localProfiles?.length>1?edge.localProfiles.reduce((sum,p)=>
-        sum+p.peak*factor(p.key),0)/edge.referencePeakVph:factor(edge.directionKey);
+      const factor=profile=>profile?.section?
+        traffic.sectionRate(profile,time,edge.externalTransferOrigin?"mainline":edge.kind)/profile.peakVph:
+        traffic.profileFactor(profile?.key??edge.directionKey,edge.externalTransferOrigin?"A48":edge.ref,
+          time,rowById.get(edge.id)[4],edge.externalTransferOrigin?"mainline":edge.kind);
+      edge.profileFactor=edge.localProfiles?.length?edge.localProfiles.reduce((sum,p)=>
+        sum+p.peak*factor(p.profile),0)/edge.referencePeakVph:factor(edge.sourceProfile);
       edge.lastProfileMinute=minute;
     }
     return edge.profileFactor;
@@ -2508,10 +2544,7 @@ function createLegacyTrafficScenario(data){
     const now=clockMs(),minute=Math.floor(now/60000);
     if(minute!==localTurnScaleMinute){localTurnScaleCache.clear();localTurnScaleMinute=minute;}
     if(localTurnScaleCache.has(edge.id))return localTurnScaleCache.get(edge.id);
-    const row=rowById.get(edge.id),profile=traffic.referenceForRoad(row);
-    const through=traffic.profileFactor(profile.key,edge.ref,now,row[4],"mainline");
-    const local=traffic.profileFactor(profile.key,edge.ref,now,row[4],"ramp");
-    const scale=through>0?Math.max(.15,Math.min(1,local/through)):1;
+    const scale=traffic.localShare(profileAt(edge),now);
     localTurnScaleCache.set(edge.id,scale);return scale;
   }
   function closureMatches(effect,eventId){
@@ -3507,7 +3540,7 @@ function createLegacyTrafficScenario(data){
     if(ramp.kind!=="ramp"||localTerminal(ramp))continue;
     const arrivals=rampMainlineArrivals(ramp);
     const sameDirection=a=>a.road.ref===main.ref&&
-      traffic.referenceForRoad(rowById.get(a.road.id)).key===traffic.referenceForRoad(rowById.get(main.id)).key;
+      profileAt(a.road).key===profileAt(main).key;
     // An interchange can represent the continuing motorway as a chain of
     // motorway_link Ways. At an end-of-Way fork this is through demand,
     // not a minor exit. Never promote a local AS or a reversal.
@@ -5260,7 +5293,7 @@ function createLegacyTrafficScenario(data){
         // Lane loss and the low speed/headway limit constrain the SAME
         // service. Do not multiply both penalties again at a merge.
         const operatingFactor=Math.max(.82,state.capacityFactor*restartFactor*headway*(1-.025*edge.brakeMemory[k]));
-        const cap=open*Math.min(rampLimit,edge.capacityPerLane*Math.min(restriction,lowSpeed)*operatingFactor)*dt/3600;
+        const cap=open*Math.min(rampLimit,laneRateAt(edge,k)*Math.min(restriction,lowSpeed)*operatingFactor)*dt/3600;
         // Dense cells cannot discharge at free-flow speed merely because
         // downstream room temporarily opens. Keep a nonzero restart speed
         // so a fully occupied cell can recover when its downstream opens.
@@ -5284,7 +5317,7 @@ function createLegacyTrafficScenario(data){
           (accident?(openIncident===1?.69:.79):
             worksite?(openIncident===1?.75:.90):.87):1;
         const transferCapacity=evacuating?
-          openIncident*edge.capacityPerLane*Math.min(incidentFactor,lowSpeed)*operatingFactor*dt/3600:cap;
+          openIncident*laneRateAt(edge,k)*Math.min(incidentFactor,lowSpeed)*operatingFactor*dt/3600:cap;
         edge.cellCapacityVph[k]=cap*3600/dt;
         edge.cellMotion[k]=moving;
         s[k]=Math.min(stock[k],transferCapacity,stock[k]*moving);
@@ -5310,7 +5343,7 @@ function createLegacyTrafficScenario(data){
       if(move&&edge.stock[k]>=.1){
         const next=edges[move.to],n=move.toCell;
         const density=operatingDensity(next,n,dt);
-        const restriction=next.cellCapacityVph[n]/(lanesAt(next,n)*next.capacityPerLane);
+        const restriction=next.cellCapacityVph[n]/(lanesAt(next,n)*laneRateAt(next,n));
         let downstream=next.freeKmh;
         // Respond progressively to a real occupied queue; avoid treating
         // each isolated low-speed sample as a new upstream obstruction.
@@ -6281,7 +6314,8 @@ function createLegacyTrafficScenario(data){
       enteredVph:edge.enteredVph,departedVph:edge.departedVph,
       enteredLastStep:enteredStep[edge.index],departedLastStep:departedStep[edge.index],
       inventoryChangeLastStep:edge.lastInventoryChange??0,balanceResidualLastStep:edge.lastBalanceResidual??0,
-      lanes:lanesAt(edge,at),capacityVph:lanesAt(edge,at)*edge.capacityPerLane,
+      lanes:lanesAt(edge,at),capacityVph:lanesAt(edge,at)*laneRateAt(edge,at),
+      reference:traffic.referenceInfo(edge.profiles?.[at],clockMs()),
       operatingCapacityVph:edge.cellCapacityVph[at],
       receivingCapacityVph:edge.cellReceivingVph[at],
       availableCapacityVph:Math.min(edge.cellReceivingVph[at],edge.cellCapacityVph[at],
@@ -6411,6 +6445,7 @@ function createLegacyTrafficScenario(data){
     },
     sourceProfiles:()=>sources.map(edge=>({id:edge.id,ref:edge.ref,
       direction:edge.directionKey,peakVph:edge.referencePeakVph,
+      reference:traffic.referenceInfo(edge.sourceProfile??edge.localProfiles?.[0]?.profile,clockMs()),
       kind:edge.kind,name:edge.name})),
     junctionCount:()=>linkKeys.size};
 }

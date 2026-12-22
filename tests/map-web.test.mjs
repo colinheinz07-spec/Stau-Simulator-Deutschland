@@ -18,13 +18,13 @@ test('Map HTML and its production imports exist; UI remains a real touch-enabled
   assert.match(page,/viewport-fit=cover/);
   const release=page.match(/VERSION <b>(\d+\.\d+\.\d+)<\/b>/)?.[1];
   assert.ok(release);
-  for(const name of ['bootstrap','offline-traffic','traffic-worker-client'])
+  for(const name of ['bootstrap','offline-traffic','traffic-worker-client','legacy-canvas','traffic-reference','data/bast-profiles'])
     assert.ok(page.includes('src="./'+name+'.js?v='+release+'"'),name+' cache version');
   const workerClient=await readFile('web/traffic-worker-client.js','utf8');
   assert.ok(workerClient.includes('./traffic-worker.js?v='+release+'"'));
   assert.match(page,/src="\.\/legacy-geometry\.js"/);
-  assert.match(page,/src="\.\/legacy-canvas\.js"/);
-  assert.match(page,/src="\.\/traffic-reference\.js"/);
+  assert.ok(page.indexOf('data/bast-profiles.js')<page.indexOf('traffic-reference.js'));
+  assert.ok(page.includes('id="detail-reference"'));
   assert.match(page,/Simulationsstrecken/);
   assert.match(page,/A3\s*\/\s*A48/);
   assert.match(app,/motorwayMapEdges/);

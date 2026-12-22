@@ -7,6 +7,16 @@ import {planCorridorClosure} from './dist/04_Ereignisse.js';
 
 const legalModes=new Set(['roadworks','accident','breakdown','closure']);
 export function createTrafficScenario(network){
+  const traffic=globalThis.StauTrafficReference??null;
+  const profiles=new Map();
+  // Preserve the imported graph for the renderer. The solver gets calibrated
+  // service rates even if older tiles still carry a uniform capacity.
+  if(traffic)network={...network,edges:network.edges.map(edge=>{
+    if(edge.kind!=="mainline"||!edge.motorwayRef||!edge.geometry?.length)return edge;
+    const profile=traffic.referenceForRoad([edge.id,edge.kind,edge.motorwayRef,edge.lanes,edge.geometry,""]);
+    profiles.set(edge.id,profile);
+    return {...edge,capacityPerLaneVph:traffic.laneCapacity(profile.section,edge.lanes)};
+  })};
   let engine=new NetworkFlowEngine(network,{stepSeconds:2,targetCellLengthM:180});
   let demandPercent=100;
   const modes=new Map(),edgeById=new Map(network.edges.map(e=>[e.id,e]));
@@ -53,9 +63,7 @@ export function createTrafficScenario(network){
     computedEvents=events;warnings=warn;
   }
 
-  // Reuse the old simulator's directional PEAK-HOUR references and
-  // separate weekly curves. Do NOT create 3200 cars at every cut OSM Way.
-  const traffic=globalThis.StauTrafficReference??null;
+  // Count a signed entrance once per receiving carriageway.
   const junctions=network.nodes.filter(n=>!!n.junctionRef);
   function closestJunction(point){
     let best=null,distance=Infinity;
@@ -95,6 +103,24 @@ export function createTrafficScenario(network){
     }
     componentLength.set(id,totalLength);
   }
+  const destinations=new Map();
+  for(const turn of network.movements){
+    if(!turn.allowed)continue;
+    const id=turn.incomingEdgeId;
+    if(!destinations.has(id))destinations.set(id,[]);
+    destinations.get(id).push(turn.outgoingEdgeId);
+  }
+  function receivingMainline(edge){
+    const queue=[edge.id],seen=new Set(queue);
+    for(const id of queue)for(const to of destinations.get(id)||[]){
+      if(seen.has(to))continue;
+      seen.add(to);
+      const e=edgeById.get(to);
+      if(e?.kind==="ramp")queue.push(to);
+      if(e?.kind==="mainline"&&(!edge.motorwayRef||e.motorwayRef===edge.motorwayRef)&&
+        componentLength.get(componentFor.get(to))>=1500)return e;
+    }
+  }
   const candidates=new Map(),rampCandidates=new Map();
   for(const edge of engine.sourceEdges()){
     if(!traffic){
@@ -102,13 +128,13 @@ export function createTrafficScenario(network){
       // On the actual map the imported catalog is always available.
       if(edge.kind==='mainline'&&componentLength.get(componentFor.get(edge.id))>=1000)
         candidates.set(componentFor.get(edge.id),{id:edge.id,
-          base:Math.min(3200,edge.lanes*900),edge,key:"",ref:edge.motorwayRef});
+          base:2700,edge,key:"",ref:edge.motorwayRef});
       continue;
     }
-    if(!edge.motorwayRef||!edge.geometry?.length)continue;
-    const row=[edge.id,edge.kind,edge.motorwayRef,edge.lanes,edge.geometry,""];
-    const reference=traffic.referenceForRoad(row);
-    if(reference.peakVph<=0)continue;
+    if(!edge.geometry?.length)continue;
+    const road=edge.kind==="ramp"?receivingMainline(edge):edge;
+    const reference=profiles.get(road?.id);
+    if(!reference||reference.peakVph<=0)continue;
     if(edge.kind==='mainline'){
       const componentId=componentFor.get(edge.id);
       if(componentId===undefined||componentLength.get(componentId)<1500)continue;
@@ -122,21 +148,21 @@ export function createTrafficScenario(network){
           (last[0]>lat?-lat:lat):(last[1]>lon?-lon:lon);
       const previous=candidates.get(componentId);
       if(!previous||rank>previous.rank)candidates.set(componentId,{
-        id:edge.id,base:reference.peakVph,edge,key,ref:edge.motorwayRef,rank});
+        id:edge.id,base:reference.peakVph,edge,reference,key,ref:edge.motorwayRef,rank});
     }else if(edge.kind==='ramp'){
       const junction=closestJunction(edge.geometry[0]);
       if(!junction)continue;
       const label="AS "+junction.junctionRef+" "+(junction.junctionName??"")+
         " · Auffahrt";
-      const rampRow=[edge.id,edge.kind,edge.motorwayRef,edge.lanes,
+      const rampRow=[edge.id,edge.kind,road.motorwayRef,edge.lanes,
         edge.geometry,label];
-      const base=traffic.junctionEntryPeak(rampRow);
+      const base=traffic.junctionEntryPeak(rampRow,reference);
       if(base<=0)continue;
-      const unique=edge.motorwayRef+":"+junction.junctionRef+":"+reference.key;
+      const unique=road.motorwayRef+":"+junction.junctionRef+":"+componentFor.get(road.id);
       const existing=rampCandidates.get(unique);
       if(!existing||edge.lengthM>existing.edge.lengthM)
-        rampCandidates.set(unique,{id:edge.id,base,edge,key:reference.key,
-          ref:edge.motorwayRef});
+        rampCandidates.set(unique,{id:edge.id,base,edge,reference,key:reference.key,
+          ref:road.motorwayRef});
     }
   }
   const sources=[...candidates.values(),...rampCandidates.values()];
@@ -170,8 +196,8 @@ export function createTrafficScenario(network){
     const common={dayOfWeek:moment.getUTCDay(),
       hour:moment.getUTCHours()+moment.getUTCMinutes()/60};
     for(const entry of sources){
-      const factor=traffic?traffic.profileFactor(entry.key,entry.ref,clockMs,
-        entry.edge.geometry,entry.edge.kind):demandFactor(common,'transit');
+      const factor=traffic?traffic.sectionRate(entry.reference,clockMs,entry.edge.kind)/
+        entry.reference.peakVph:demandFactor(common,'transit');
       demand[entry.id]=entry.base*(demandPercent/100)*factor;
     }
     let info;
@@ -188,6 +214,11 @@ export function createTrafficScenario(network){
     stats:()=>engine.snapshot(),
     speeds:()=>engine.speedSamples(),
     speedBands:()=>engine.speedBands(),
+    referenceInfo:id=>traffic?.referenceInfo(profiles.get(id),simStart+engine.snapshot().simSeconds*1000),
+    nominalCapacityVph:id=>{
+      const edge=edgeById.get(id);
+      return edge?edge.lanes*edge.capacityPerLaneVph:null;
+    },
     operatingCapacityVph:(id,metre=0)=>engine.operatingCapacityVph(id,metre),
     sourceCount:()=>sources.length,
     sourceProfiles:()=>sources.map(x=>({id:x.id,ref:x.ref,key:x.key,peakVph:x.base})),

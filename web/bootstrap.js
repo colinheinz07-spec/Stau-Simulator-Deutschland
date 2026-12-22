@@ -28,14 +28,15 @@ window.startLegacyFallback=async function(existingMap=null){
     await loadScript("./legacy-geometry.js");
   if(!window.StauEventSchedule)
     await loadScript("./event-schedule.js");
-  if(!window.StauTrafficReference)
-    await loadScript("./traffic-reference.js");
+  if(!window.StauBastStations)await loadScript("./data/bast-profiles.js?v=0.10.50");
+  if(!window.StauTrafficReference?.stationCount)
+    await loadScript("./traffic-reference.js?v=0.10.50");
   if(typeof window.createLegacyTrafficScenario!=="function")
-    await loadScript("./offline-traffic.js");
+    await loadScript("./offline-traffic.js?v=0.10.50");
   if(typeof window.createOfflineEventEditor!=="function")
     await loadScript("./offline-event-editor.js");
   if(typeof window.startLegacyCanvas!=="function")
-    await loadScript("./legacy-canvas.js");
+    await loadScript("./legacy-canvas.js?v=0.10.50");
   await window.startLegacyCanvas(existingMap);
 };
 async function run(){
@@ -60,7 +61,7 @@ async function run(){
       loadStyle("https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"),
       loadScript("https://unpkg.com/leaflet@1.9.4/dist/leaflet.js")
     ]);
-    await import("./app.js");
+    await import("./app.js?v=0.10.50");
   }catch(error){
     console.warn("Starte lokale Canvas-Karte:",error);
     try{await window.startLegacyFallback(window.__stauMap||null);}

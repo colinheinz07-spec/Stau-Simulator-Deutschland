@@ -1,6 +1,6 @@
 /* Traffic demand reference, ported from Traffic-Sinulator/02_Verkehr.js
  * and 02_Verkehr/anschlussstellen-nachfrage.js (13 Nov 2026).
- * Directional PEAK-HOUR scenario references; never interpreted as DTV.
+ * BASt sections for live builds. Directional scenario peaks for older offline packs.
  * Commuter curves plus separately calibrated through-traffic component.
  * No network source may be created merely because a road Way is disconnected.
  */
@@ -227,14 +227,19 @@ function isPublicHoliday(date,state){
   if(fixed.includes(date.slice(5)))return true;
   if([plusDays(easter,-2),plusDays(easter,1),plusDays(easter,39),
     plusDays(easter,50)].includes(date))return true;
-  if(["RP","NW","HE"].includes(state)&&date===plusDays(easter,60))return true;
-  return ["RP","NW"].includes(state)&&date.endsWith("-11-01");
+  if(["RP","NW","HE","BW","BY","SL"].includes(state)&&date===plusDays(easter,60))return true;
+  if(["RP","NW","BW","BY","SL"].includes(state)&&date.endsWith("-11-01"))return true;
+  if(["BW","BY","ST"].includes(state)&&date.endsWith("-01-06"))return true;
+  if(["BE","MV"].includes(state)&&date.endsWith("-03-08"))return true;
+  if(["BB","HB","HH","MV","NI","SN","ST","SH","TH"].includes(state)&&date.endsWith("-10-31"))return true;
+  if(state==="SN"&&date.slice(5)>="11-16"&&date.slice(5)<="11-22"&&new Date(date).getUTCDay()===3)return true;
+  return state==="TH"&&date.endsWith("-09-20")||state==="SL"&&date.endsWith("-08-15");
 }
-function calendarStatus(ref,points,time){
-  const clock=localClock(time),state=localState(ref,points),date=clock.date;
+function calendarStatus(ref,points,time,region){
+  const clock=localClock(time),state=region||localState(ref,points),date=clock.date;
   const isBreak=st=>(schoolBreaks[st]||[]).some(([a,b])=>date>=a&&date<=b);
-  const regionalVacation=isBreak(state),neighborVacation=["RP","NW","HE"]
-    .filter(st=>st!==state&&isBreak(st)).length;
+  const regionalVacation=isBreak(state),neighborVacation=schoolBreaks[state]?["RP","NW","HE"]
+    .filter(st=>st!==state&&isBreak(st)).length:0;
   const holiday=isPublicHoliday(date,state);
   const weekday=clock.day>=1&&clock.day<=5,hour=clock.hour;
   let factor=1;
@@ -456,14 +461,177 @@ function profileFactor(key,ref,ms,points=[],kind="mainline"){
   const factor=Math.max(0,commuter,through)*context.factor;
   profileCache.set(cacheKey,factor);return factor;
 }
-function referenceForRoad(row){
-  const ref=row[2]||"",points=row[4],name=row[5]||"";
-  const key=motorwayDirection(ref,points,name);
-  const peak=REFERENCE_PEAKS[key]||0;
-  return {key,ref,peakVph:peak,kind:row[1],family:regionFor(key,ref,points)};
+// Look up the road before considering distance. A counter on an intersecting
+// motorway, or the same road far beyond this extract, is never a local count.
+const stationsByRef=new Map(),weekly=new Map();
+const catalog=root.StauBastStations||[];
+const byDtv=(a,b)=>a.dtv-b.dtv;
+for(const station of catalog){
+  const ref="A"+station.road;
+  if(!stationsByRef.has(ref))stationsByRef.set(ref,[]);
+  stationsByRef.get(ref).push(station);
+  if(station.hours){
+    const pair=[];
+    for(const start of [0,168]){
+      const hours=station.hours.slice(start,start+168);
+      const daily=hours.reduce((s,n)=>s+n,0)/7;
+      pair.push({hours:hours.map(n=>n/daily),peak:Math.max(...hours)/daily});
+    }
+    weekly.set(station.id,pair);
+  }
 }
-function junctionEntryPeak(row){
-  const descriptor=referenceForRoad(row);
+const normRef=ref=>String(ref||"").replace(/\s+/g,"").toUpperCase();
+const distanceVector=(point,s)=>[(s.lat-point[0])*111.2,
+  (s.lon-point[1])*111.2*Math.cos(point[0]*Math.PI/180)];
+const stationDistance=(point,s)=>Math.hypot(...distanceVector(point,s));
+const roadMedians=new Map();
+for(const [ref,list] of stationsByRef){
+  const sorted=list.slice().sort(byDtv);
+  roadMedians.set(ref,sorted[Math.floor(sorted.length/2)].dtv);
+}
+const nationalClasses=[1,2,3].map(digits=>{
+  const volumes=[...roadMedians].filter(([ref])=>ref.length===digits+1).map(([,n])=>n).sort((a,b)=>a-b);
+  return volumes[Math.floor(volumes.length/2)]||[0,71000,44000,27500][digits];
+});
+// Small Ahr valley approach roads without a usable local count. Estimates
+// derived from the previous regional demand, not observations.
+const spurDtv={A571:16000,A573:22500};
+const regionalAxis={A1:"N",A3:"N",A4:"O",A48:"O",A57:"N",A59:"N",A61:"S",
+  A555:"N",A559:"N",A560:"O",A562:"O",A565:"S",A571:"N",A573:"S"};
+function directionIndex(station,position,ref,travel){
+  const axis=regionalAxis[ref];
+  if(position&&axis&&("NS".includes(axis)==="NS".includes(station.first)))
+    return (axis===station.first)===position.forward?0:1;
+  const a=travel[0],b=travel.at(-1);
+  const delta="NS".includes(station.first)?b[0]-a[0]:b[1]-a[1];
+  if(Math.abs(delta)<1e-8)return null;
+  return (delta>0)==="NO".includes(station.first)?0:1;
+}
+function nearby(ref,point){
+  const candidates=[];
+  for(const s of stationsByRef.get(ref)||[]){
+    const d=stationDistance(point,s);
+    if(d<=32)candidates.push({s,d});
+  }
+  candidates.sort((a,b)=>a.d-b.d);
+  const first=candidates[0];
+  if(!first)return [];
+  // A 250 m band covers both carriageways. Else use the two bounding
+  // counters only if they are on opposite sides and within a local gap.
+  const [x,y]=distanceVector(point,first.s);
+  const other=first.d>.25&&candidates.slice(1).find(({s,d})=>{
+    const [u,v]=distanceVector(point,s);
+    return first.d+d<=45&&x*u+y*v<-.35*first.d*d;
+  });
+  if(!other)return [{...first,weight:1}];
+  const w=(first.d-.25)/(first.d+other.d-.5);
+  return [{...first,weight:1-w},{...other,weight:w}];
+}
+const templateCache=new Map();
+function comparableWeek(dtv,heavy){
+  dtv=Math.max(5000,Math.round(dtv/5000)*5000);
+  heavy=Math.round(heavy*20)/20;
+  const key=dtv+":"+heavy;
+  if(templateCache.has(key))return templateCache.get(key);
+  // Pool comparable sites, averaging directions to avoid importing their
+  // particular commuter direction or treating them as local observations.
+  const donors=catalog.filter(s=>weekly.has(s.id)).map(s=>({s,
+    score:Math.abs(Math.log(s.dtv/dtv))+2*Math.abs((s.sv/s.dtv||.14)-heavy)}))
+    .sort((a,b)=>a.score-b.score).slice(0,12);
+  if(!donors.length)return null;
+  const hours=new Array(168).fill(0);
+  for(const {s} of donors)for(const dir of weekly.get(s.id))
+    for(let i=0;i<168;i++)hours[i]+=dir.hours[i]/(2*donors.length);
+  const result={hours,peak:Math.max(...hours)};
+  templateCache.set(key,result);
+  return result;
+}
+function sectionProfile(ref,point,travel){
+  ref=normRef(ref);
+  if(!/^A[1-9]\d{0,2}$/.test(ref)||!point?.every(Number.isFinite)||point.length<2||!travel?.length)return null;
+  const sites=nearby(ref,point);
+  const location=navigationPosition(ref,point,travel);
+  const sameRoad=stationsByRef.get(ref)||[];
+  const fallback=spurDtv[ref]??roadMedians.get(ref)??nationalClasses[ref.length-2];
+  const dtv=sites.length?Math.round(sites.reduce((v,p)=>v+p.s.dtv*p.weight,0)):fallback;
+  const heavyDefault=sites.length&&sites.every(p=>p.s.sv)?null:
+    sameRoad.filter(s=>s.sv).reduce((a,b)=>!a||stationDistance(point,b)<stationDistance(point,a)?b:a,null);
+  const defaultShare=heavyDefault?heavyDefault.sv/heavyDefault.dtv:ref.length===4?.09:.15;
+  const heavy=sites.length?sites.reduce((v,{s,weight})=>v+weight*(s.sv/s.dtv||defaultShare),0):defaultShare;
+  let directional=0,peak=0,measured=true;
+  const parts=[];
+  for(const {s,weight} of sites){
+    const i=s.first?directionIndex(s,location,ref,travel):null;
+    const daily=(i===null?s.dtv/2:i===0?s.dtv1:s.dtv-s.dtv1)*weight;
+    let week=i===null?null:weekly.get(s.id)?.[i];
+    if(!week){measured=false;week=comparableWeek(s.dtv,heavy);}
+    parts.push({week,daily,month:s.month});
+    directional+=daily;
+    peak+=daily*(week?.peak??.082);
+  }
+  if(!sites.length){
+    const week=comparableWeek(dtv,heavy);
+    directional=dtv/2;peak=directional*(week?.peak??.082);measured=false;
+    parts.push({week,daily:directional});
+  }
+  return {ref,dtv,directional,heavy,heavyEstimated:!sites.length||sites.some(p=>!p.s.sv),
+    peakVph:peak,parts,state:sites[0]?.s.state??(spurDtv[ref]?"RP":"DE"),measured,
+    method:!sites.length?"estimate":sites.length>1?"interpolated":sites[0].d<=.25?"station":"nearby",
+    stations:sites.map(({s})=>({id:s.id,year:s.year,name:s.name}))};
+}
+// The original 1,800 Kfz/h is the nominal value at 15% HGV. Passenger
+// car equivalent 1.8 is a modelling assumption. No demand enters this formula.
+function laneCapacity(section,lanes){
+  if(!section)return 1800;
+  return Math.round(1800*1.12/(1+.8*section.heavy)*(lanes>3?.985:1));
+}
+function sectionRate(profile,ms,kind="mainline"){
+  const sec=profile.section;
+  if(!sec||!sec.parts.every(p=>p.week))
+    return profile.peakVph*profileFactor(profile.key,profile.ref,ms,profile.points,kind);
+  const clock=localClock(ms),context=calendarStatus(profile.ref,profile.points,ms,sec.state);
+  const h=(context.holiday?0:clock.day)*24+clock.hour-.5;
+  const i=Math.floor(h),t=h-i,month=Number(clock.date.slice(5,7))-1;
+  let flow=0;
+  for(const {daily,week,month:factors} of sec.parts){
+    const a=week.hours[(i+168)%168],b=week.hours[(i+169)%168];
+    flow+=daily*(a+(b-a)*t)*(factors?.[month]??1000)/1000;
+  }
+  // The Sunday curve already accounts for the reduction on a holiday.
+  // Local ramp shares decline relative to long-distance traffic at night.
+  const local=kind==="ramp"?localShare(profile,ms):1;
+  return flow*local*(context.holiday?1:context.factor);
+}
+function localShare(profile,time){
+  const {key,ref,points}=profile;
+  const main=profileFactor(key,ref,time,points,"mainline");
+  return main>0?Math.max(.15,Math.min(1,profileFactor(key,ref,time,points,"ramp")/main)):1;
+}
+function referenceInfo(profile,ms){
+  if(!profile?.section)return null;
+  const {dtv,directional,heavy,heavyEstimated,stations,method,measured}=profile.section;
+  return {dtv,directional:Math.round(directional),heavy,heavyEstimated,stations,method,measured,
+    hourlyVph:Math.round(sectionRate(profile,ms))};
+}
+function describeReference(info){
+  if(!info)return "—";
+  const method=({station:"Zählstelle",nearby:"Näherung",interpolated:"Interpoliert",estimate:"Schätzung"})[info.method];
+  const label=info.stations.map(s=>s.name+" ("+s.year+")").join(" / ");
+  return method+(label?" · "+label:"")+" · "+info.dtv.toLocaleString("de-DE")+" Kfz/Tag insgesamt · "+
+    info.directional.toLocaleString("de-DE")+" in dieser Richtung · "+
+    (info.heavyEstimated?"ca. ":"")+(100*info.heavy).toLocaleString("de-DE",{maximumFractionDigits:1})+" % Schwerverkehr"+
+    (info.measured?"":" · Stundenprofil geschätzt");
+}
+
+// Keep keys used by saved routes separate from the counter direction.
+function referenceForRoad(row,point=row[4][0],travel=row[4]){
+  const ref=normRef(row[2]),points=row[4],name=row[5]||"";
+  const key=motorwayDirection(ref,points,name);
+  const section=catalog.length||!REFERENCE_PEAKS[key]?sectionProfile(ref,point,travel):null;
+  const peak=section?.peakVph??REFERENCE_PEAKS[key]??0;
+  return {key,ref,points,peakVph:peak,kind:row[1],family:regionFor(key,ref,points),section};
+}
+function junctionEntryPeak(row,descriptor=referenceForRoad(row)){
   // Apply original AS entrance percentage to the corresponding motorway
   // directional peak; do not insert one whole motorway flow at each ramp.
   const match=(row[5]||"").match(/\bAS\s*(\d+[a-z]?)\b/i);
@@ -473,6 +641,8 @@ function junctionEntryPeak(row){
   return Math.max(0,descriptor.peakVph*percentage/100);
 }
 const api=Object.freeze({REFERENCE_PEAKS,LOCAL_JUNCTION_PROFILES,
+  sectionRate,referenceInfo,describeReference,laneCapacity,localShare,
+  stationCount:catalog.length,weeklyCount:weekly.size,
   referenceForRoad,junctionEntryPeak,junctionProfile,junctionCapacityFactor,profileFactor,motorwayDirection,localClock,WIDE_CORRIDORS,
   calendarStatus,isPublicHoliday,schoolBreaks,navigationDestination,navigationRoute,navigationTravelPoints});
 root.StauTrafficReference=api;

@@ -1,6 +1,6 @@
 import {motorwayMapEdges,assembleVisibleTiles,layoutJunctionLabels} from "./dist/06_Karte.js";
 import {chooseMapTiles,createTileRepository,edgeSummary} from "./network-loader.js";
-import {createTrafficScenario} from "./simulation-controller.js";
+import {createTrafficScenario} from "./simulation-controller.js?v=0.10.50";
 import {auditConnections} from "./dist/01_Strassennetz.js";
 
 const $=id=>document.getElementById(id);
@@ -425,7 +425,10 @@ function openDetails(edge,item){
   $("detail-length").textContent=edge.lengthM<1000?Math.round(edge.lengthM)+" m":
     (edge.lengthM/1000).toLocaleString("de-DE",{maximumFractionDigits:2})+" km";
   $("detail-speed").textContent=Math.round(item.speedKmh)+" km/h · "+(item.source==="model"?"Testwert":"Modellannahme");
-  const nominal=edge.lanes*edge.capacityPerLaneVph;
+  const reference=state.scenario?.referenceInfo(edge.id);
+  $("reference-row").hidden=!reference;
+  if(reference)$("detail-reference").textContent=window.StauTrafficReference.describeReference(reference);
+  const nominal=state.scenario?.nominalCapacityVph(edge.id)??edge.lanes*edge.capacityPerLaneVph;
   const operating=state.scenario?.operatingCapacityVph(edge.id)??nominal;
   $("detail-capacity").textContent=Math.round(operating).toLocaleString("de-DE")+" Kfz/h · aktuell (max. "+nominal.toLocaleString("de-DE")+")";
   $("detail-storage").textContent="—";

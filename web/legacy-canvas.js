@@ -825,6 +825,10 @@ async function startLegacyCanvas(existingMap=null){
   }
   function updateCapacityDetails(activity){
     const capacity=$("detail-capacity"),storage=$("detail-storage");
+    const reference=$("detail-reference"),row=$("reference-row");
+    if(row)row.hidden=!activity?.reference;
+    if(reference&&activity?.reference)
+      reference.textContent=window.StauTrafficReference.describeReference(activity.reference);
     if(capacity){
       const available=activity?.availableCapacityVph??activity?.localDischargeRateVph??activity?.localAdmissionRateVph??activity?.operatingCapacityVph??activity?.capacityVph;
       const limit=activity?.localDischargeLimitVph??activity?.localAdmissionRateVph??activity?.capacityVph;

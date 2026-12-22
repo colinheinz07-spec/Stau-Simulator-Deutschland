@@ -2,7 +2,9 @@
  * no cell solver work is performed by the animation-frame renderer. */
 "use strict";
 self.window=self;
-importScripts("./legacy-geometry.js","./event-schedule.js","./traffic-reference.js");
+const version=self.location?.search||"";
+importScripts("./legacy-geometry.js","./event-schedule.js","./data/bast-profiles.js"+version,
+  "./traffic-reference.js"+version);
 // The same signed route catalogue is used in the worker and browser.
 self.document={createElement:()=>({}),head:{append(script){
   try{importScripts(script.src);}catch(error){script.onerror?.();}

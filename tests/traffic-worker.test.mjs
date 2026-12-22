@@ -51,6 +51,8 @@ test("dedicated traffic worker advances, pauses and edits without resetting stoc
   worker.postMessage({type:"select",selection:{id:"A3-232272183",offset:100}});
   const detail=await next(m=>m.type==="detail"&&m.revision===2);
   assert.ok(detail.detail.activity);
+  assert.ok(detail.detail.activity.reference.dtv>70000);
+  assert.ok(detail.detail.activity.reference.stations.some(s=>s.year===2025));
   worker.postMessage({type:"start"});
   const progress=await next(m=>m.type==="progress"&&m.revision===2);
   assert.equal(progress.stats.simSeconds,15);
