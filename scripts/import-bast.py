@@ -32,7 +32,7 @@ def annual(path):
         raise ValueError(f"{path}: unbekanntes BASt-Schema {rows.fieldnames[:10]}")
     stations = {}
     for row in rows:
-        if row["Str_Kl"].strip() != "A":
+        if (row.get("Str_Kl") or "").strip() != "A" or not row.get("DZ_Nr"):
             continue
         def num(key):
             return round(value(row.get(key)))
