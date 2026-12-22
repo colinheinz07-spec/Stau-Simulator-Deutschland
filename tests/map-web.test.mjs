@@ -16,11 +16,15 @@ test('Map HTML and its production imports exist; UI remains a real touch-enabled
   const style=await readFile('web/styles.css','utf8');
   assert.match(page,/<div id="map"/);
   assert.match(page,/viewport-fit=cover/);
-  assert.match(page,/src="\.\/bootstrap\.js\?v=0\.10\.47"/);
+  const release=page.match(/VERSION <b>(\d+\.\d+\.\d+)<\/b>/)?.[1];
+  assert.ok(release);
+  for(const name of ['bootstrap','offline-traffic','traffic-worker-client'])
+    assert.ok(page.includes('src="./'+name+'.js?v='+release+'"'),name+' cache version');
+  const workerClient=await readFile('web/traffic-worker-client.js','utf8');
+  assert.ok(workerClient.includes('./traffic-worker.js?v='+release+'"'));
   assert.match(page,/src="\.\/legacy-geometry\.js"/);
   assert.match(page,/src="\.\/legacy-canvas\.js"/);
   assert.match(page,/src="\.\/traffic-reference\.js"/);
-  assert.match(page,/src="\.\/offline-traffic\.js\?v=0\.10\.47"/);
   assert.match(page,/Simulationsstrecken/);
   assert.match(page,/A3\s*\/\s*A48/);
   assert.match(app,/motorwayMapEdges/);
@@ -64,7 +68,7 @@ test('SPCK source preview reuses local geometry and loads without Leaflet or Ove
   const geometry=await readFile('web/legacy-geometry.js','utf8');
   const flow=await readFile('web/offline-traffic.js','utf8');
   const full=await readFile('web/app.js','utf8');
-  assert.match(page,/src="\.\/bootstrap\.js\?v=0\.10\.47"/);
+  assert.match(page,/src="\.\/bootstrap\.js\?v=[\d.]+"/);
   assert.ok(!page.includes('src="https://unpkg.com/leaflet'),
     'SPCK must not block on CDN Leaflet');
   assert.match(bootstrap,/location\.protocol==="file:"/);

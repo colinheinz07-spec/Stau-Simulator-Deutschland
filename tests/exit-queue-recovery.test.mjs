@@ -80,7 +80,7 @@ test('real A3 accident: Diez drains a connected queue and ignores a separate dow
   assert.ok(clear>0,'a separate distant queue must also be exercised');
 });
 
-test('A3 northbound closure after Montabaur: Diez keeps serving as queues join and the preceding exit activates',async()=>{
+async function a3Corridor(){
   const window={};
   for(const name of ['traffic-reference','legacy-geometry','offline-traffic'])
     new Function('window',await readFile('web/'+name+'.js','utf8'))(window);
@@ -88,7 +88,41 @@ test('A3 northbound closure after Montabaur: Diez keeps serving as queues join a
   // Real OSM corridor including AS 40, 41 and the Limburg exits. Keep
   // both directions, on-ramps, local capacities and the actual gate.
   data.roads=data.roads.filter(r=>r[2]==='A3'&&r[4][0][0]>50.1&&r[4][0][0]<50.62&&r[4][0][1]>7.45);
-  const s=window.createLegacyTrafficScenario(data);
+  return window.createLegacyTrafficScenario(data);
+}
+
+test('A3 roadworks: a free first leg does not switch Diez off while the downstream queue still reaches Montabaur',async()=>{
+  const s=await a3Corridor();
+  s.setSimulationStart(Date.parse('2026-12-23T17:40:00+01:00'));
+  s.setDemandPercent(120);s.warmStart();
+  s.setEvent({id:'works',edgeId:'A3-35484178',offsetM:100,lengthM:200,kind:'roadworks',
+    closedLanes:[0,1],speedKmh:60,shoulder:'normal',hasShoulder:false});
+  const fork='A3-326086101',at=s.edgeActivity(fork).lengthM;
+  const exit='extra-heumar-1382318961';
+  let joined=false,clearLeg=0;
+  for(let minute=1;minute<=110;minute++){
+    s.advance(12);
+    const diez=s.edgeActivity(exit);
+    if(s.physicalApproachDelay(fork,at)>60&&diez.diversionDemandFraction>0)joined=true;
+    if(joined&&s.routingDelayToNextExit(fork,at)===0&&s.routingDelayAhead(fork,at)>70){
+      clearLeg++;
+      assert.ok(s.localRoutingDecisionDelay(fork,at)>70,'still waiting beyond Montabaur at '+minute);
+      assert.ok(diez.diversionDemandFraction>.25&&diez.enteredVph>450&&diez.departedVph>450,
+        'no interrupted diversion during a discharge wave at '+minute);
+    }
+    assert.ok(Math.abs(s.totals().conservationResidual)<1e-6);
+  }
+  assert.ok(clearLeg>5,'exercise several minutes of free flow between the exits');
+  s.removeEvent('works');
+  s.advance(24);
+  assert.ok(s.routingDelayAhead(fork,at)<45);
+  assert.equal(s.edgeActivity(exit).diversionDemandFraction,0);
+  assert.ok(s.edgeActivity('A3-224110315').sectionSpeedKmh>25,'queue head moving after reopening');
+  assert.ok(Math.abs(s.totals().conservationResidual)<1e-6);
+});
+
+test('A3 northbound closure after Montabaur: Diez keeps serving as queues join and the preceding exit activates',async()=>{
+  const s=await a3Corridor();
   s.setSimulationStart(Date.parse('2026-12-24T05:30:00+01:00'));
   s.setDemandPercent(180);s.warmStart();
   const gate=s.setEvent({id:'sperre',edgeId:'A3-35484178',offsetM:100,lengthM:200,kind:'closure',

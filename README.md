@@ -1,5 +1,10 @@
 # 🚗 Stau-Simulator Deutschland
 
+## Version 0.10.48 – Abfahrten bei kurzen Entlastungswellen
+
+- Erreicht der Stau die nächste Anschlussstelle, bleibt der dortige Zeitverlust auch bei vorübergehend freier Fahrt zwischen den Ausfahrten relevant. Die Simulation prüft dafür bei jeder Aktualisierung, ob der Rückstau noch bis auf 600 Meter an diese Anschlussstelle heranreicht. Sobald der Stau weiter zurückgeht oder der verbleibende Verlust unter 45 Minuten fällt, endet die freiwillige Umleitung für diese Welle.
+- Ein zusätzlicher Test bildet auf der A3 die Baustelle mit einem offenen Fahrstreifen ab. Er prüft die Zufahrt zur Rampe Diez, den tatsächlichen Abfluss und die Entlastung nach der Freigabe.
+
 ## Version 0.10.47 – Stauwellen und Umleitungen
 
 - Auf durchgehenden Fahrbahnen teilen sich kurze OSM-Abschnitte den verfügbaren Stauraum mit ihren Nachbarn. Brücken und Unterführungen bekommen dadurch keinen eigenen, künstlich langen Speicher. Abzweige, Fahrstreifenwechsel und Zufahrten bleiben getrennt.

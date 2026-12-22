@@ -2023,6 +2023,7 @@ function createLegacyTrafficScenario(data){
       edge.visualBands=bands;
     }
     jamGroups=calculateJamGroups();
+    if(!jamGroups.length)connectedExits.clear();
     routingSnapshotRevision++;
     delayCacheMinute=-1;
     releaseRecoveredScreening();
@@ -3639,7 +3640,7 @@ function createLegacyTrafficScenario(data){
   // The next local exit on THIS directed approach is the competing decision.
   // A different motorway arm remains an additional escape at the interchange
   // for vehicles still continuing; it is not a later AS on the original road.
-  // Only excess time TO the next local exit can justify shifting upstream.
+  // A connected wave across that exit is handled by localDecisionDelay.
   // Between two AS only: the nearest next interchange may have an off-ramp
   // OR just an on-ramp in a clipped OSM extract. Never carry the downstream
   // incident's entire loss backward across four or five free junctions.
@@ -3707,7 +3708,7 @@ function createLegacyTrafficScenario(data){
     // A queued exit lane alone is not travel delay for through traffic.
     return routingCellLoss(road,k,metres);
   }
-  function physicalApproachQueueDelay(road,offset,later){
+  function physicalApproachQueueDelay(road,offset,later,anchored=false){
     let current=road,from=offset,delay=0,best=0,gap=0,passedLater=false;
     const seen=new Set();
     while(current&&!seen.has(current.id)&&seen.size<1200){
@@ -3725,9 +3726,9 @@ function createLegacyTrafficScenario(data){
           if(passedLater&&!delay)return best;
           const loss=mainlineNavigationLoss(current,k,b-a);
           if(loss>0){delay+=loss;best=Math.max(best,delay);gap=0;}
-          else if(delay>0){
+          else if(delay>0||anchored){
             gap+=b-a;
-            if(gap>600){if(passedLater)return best;delay=0;gap=0;}
+            if(gap>600){if(anchored||passedLater)return best;delay=0;gap=0;}
           }
           if(best>=285)return best;
         }
@@ -3755,19 +3756,19 @@ function createLegacyTrafficScenario(data){
     const later=nextDistinctLocalExit(road,offset);
     const leg=later?corridorDelayBetween(road,offset,later.road,later.metre):nextDecisionDelay(road,offset);
     let connected=physicalApproachQueueDelay(road,offset,later);
-    // If the next exit is itself backed up, its saturated ramp is no
-    // escape from the next through queue. Measure only ONE further leg,
-    // and only after spillback has reached the intervening junction.
-    if(later&&Number.isFinite(leg)&&leg>0){
-      const latched=connectedExits.get(key)===later.terminal.index;
-      const ramp=edges[later.first];
+    // A discharge wave can clear the first leg completely while the
+    // same queue still reaches the next junction. Keep that connection
+    // only if the downstream tail is within one stop-and-go gap. Measure
+    // the current minutes, never a remembered delay or a ramp occupancy.
+    if(later&&Number.isFinite(leg)){
       if(connected>=VOLUNTARY_START_MIN&&connected>leg+.01){
         connectedExits.set(key,later.terminal.index);
-      }else if(latched&&ramp.stock[0]>.25*storageAt(ramp,0)){
+      }else if(connectedExits.get(key)===later.terminal.index){
         const beyond=nextDistinctLocalExit(later.road,later.metre);
-        const remaining=physicalApproachQueueDelay(later.road,later.metre,beyond);
-        connected=Math.max(connected,leg+remaining);
-        if(connected<VOLUNTARY_START_MIN)connectedExits.delete(key);
+        const remaining=physicalApproachQueueDelay(later.road,later.metre,beyond,true);
+        if(remaining>0&&leg+remaining>=VOLUNTARY_START_MIN)
+          connected=Math.max(connected,leg+remaining);
+        else connectedExits.delete(key);
       }else connectedExits.delete(key);
     }else connectedExits.delete(key);
     const result=Math.max(0,Number.isFinite(leg)?leg:0,connected);
