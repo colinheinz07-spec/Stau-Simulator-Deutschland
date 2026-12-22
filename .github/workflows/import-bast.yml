@@ -1,0 +1,48 @@
+name: BASt-Verkehrsprofile aufbereiten
+on:
+  workflow_dispatch:
+  push:
+    branches: ['data/bast-*']
+    paths:
+      - '.github/workflows/import-bast.yml'
+      - 'scripts/import-bast.py'
+permissions:
+  contents: read
+jobs:
+  profiles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - name: Jahresauswertung und Stundenwerte der Autobahnen laden
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/bast
+          for year in 2025 2024; do
+            url="https://www.bast.de/DE/Themen/Digitales/HF_1/Massnahmen/verkehrszaehlung/Daten/${year}_1/Jawe${year}.csv?view=renderTcDataExportCSV"
+            if curl -fLSs --retry 1 --max-time 80 "$url" -o "/tmp/bast/Jawe${year}.csv" &&
+              grep -q 'DTV_Kfz_MobisSo_Q' "/tmp/bast/Jawe${year}.csv"; then
+              echo "BASt-Jahrestabelle $year geladen"
+              break
+            fi
+            echo "Keine verwertbare Jahrestabelle $year"
+            rm -f "/tmp/bast/Jawe${year}.csv"
+          done
+          test -s "/tmp/bast/Jawe${year}.csv"
+          echo "year=$year" >> "$GITHUB_ENV"
+          if ! curl -fLSs --max-time 480 "https://www.bast.de/videos/${year}_A_S.zip" -o /tmp/bast/hours.zip || ! unzip -Z1 /tmp/bast/hours.zip; then
+            echo "::warning::Stundentabelle nicht verfügbar. Verwende Jahreswerte."
+            rm -f /tmp/bast/hours.zip
+          fi
+      - name: Richtungen und Wochengänge berechnen
+        run: python3 scripts/import-bast.py "/tmp/bast/Jawe${year}.csv" --output /tmp/bast/profiles.json --hours /tmp/bast/hours.zip
+      - name: Prüffähigen Datenstand bereitstellen
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bast-autobahnen
+          path: |
+            /tmp/bast/Jawe*.csv
+            /tmp/bast/profiles.json
+          if-no-files-found: warn
+          retention-days: 7
