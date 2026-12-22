@@ -1,5 +1,12 @@
 # 🚗 Stau-Simulator Deutschland
 
+## Version 0.10.50 – Verkehrsmengen nach BASt-Zählstellen
+
+- Alle 1.916 Hauptfahrbahnabschnitte der Standardkarte nutzen richtungsabhängige Verkehrsprofile. Die Daten stammen aus den Jahresauswertungen 2025 und 2024 sowie den Stundenwerten 2025. Die Streckendetails nennen die Zählstellen und kennzeichnen Näherungen und Schätzungen.
+- Die Fahrstreifenkapazität berücksichtigt den Schwerverkehr. Der Regler für die Verkehrslast verändert die Nachfrage. Baustellen, Sperrungen und Staus beeinflussen den tatsächlichen Durchfluss.
+- Ein Tipp auf die Karte lässt die Streckendetails auch auf Touchscreens geöffnet. Die Standardkarte und die optionale Kachelansicht verwenden denselben Datenbestand.
+- [Datenquellen, Modellannahmen und Aktualisierung](docs/BAST.md)
+
 ## Version 0.10.49 – Abfahrten bei zurückweichendem Stau
 
 - Wenn das Stauende über eine Anschlussstelle zurückwandert, vergleicht das Modell die belegten Abschnitte der Hauptfahrbahn mit der vorigen Messung. Solange sich dieselbe Stauwelle dort fortsetzt, zählt ihr neu berechneter Zeitverlust auch nach einer längeren freien Lücke. Die Lücke von 600 Metern dient weiterhin dem Zusammenfassen kurzer Unterbrechungen innerhalb einer Messung.
