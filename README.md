@@ -1,5 +1,10 @@
 # 🚗 Stau-Simulator Deutschland
 
+## Version 0.10.49 – Abfahrten bei zurückweichendem Stau
+
+- Wenn das Stauende über eine Anschlussstelle zurückwandert, vergleicht das Modell die belegten Abschnitte der Hauptfahrbahn mit der vorigen Messung. Solange sich dieselbe Stauwelle dort fortsetzt, zählt ihr neu berechneter Zeitverlust auch nach einer längeren freien Lücke. Die Lücke von 600 Metern dient weiterhin dem Zusammenfassen kurzer Unterbrechungen innerhalb einer Messung.
+- Der Test mit zwei Ausfahrten prüft drei Phasen bei unveränderter Baustelle. Ein zunächst entfernter Stau löst keine verfrühte Umleitung aus. Nach dem Zusammenwachsen bleibt die erste Ausfahrt auch beim Zurückweichen des Stauendes aktiv. Fällt der Zeitverlust unter 45 Minuten, endet die freiwillige Umleitung.
+
 ## Version 0.10.48 – Abfahrten bei kurzen Entlastungswellen
 
 - Erreicht der Stau die nächste Anschlussstelle, bleibt der dortige Zeitverlust auch bei vorübergehend freier Fahrt zwischen den Ausfahrten relevant. Die Simulation prüft dafür bei jeder Aktualisierung, ob der Rückstau noch bis auf 600 Meter an diese Anschlussstelle heranreicht. Sobald der Stau weiter zurückgeht oder der verbleibende Verlust unter 45 Minuten fällt, endet die freiwillige Umleitung für diese Welle.

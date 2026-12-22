@@ -32,25 +32,31 @@ test('nationwide voluntary routing starts at 45 minutes and grows progressively'
   assert.equal(s.wideDiversionShare(60),s.diversionShare(60));
 });
 
-test('closure queue grows and releases upstream exit choices in order',()=>{
+test('closure activates the nearer exit first and releases both choices as their remaining delay clears',()=>{
   const s=scenario();
-  let earlyActive=false,middleFirst=false,earlyReleased=false;
+  let earlyActive=false,middleFirst=false,earlyReleased=false,retreat=0;
   // Force a real recovery WITHOUT reopening the mandatory last exit.
-  // The earlier fixed case relied on random-looking oscillations around 45
-  // minutes while injecting 160% demand continuously. A backed-up source
-  // still has its conserved waiting inventory after new demand stops.
+  // Keep a small stream of new drivers so a zero share means a choice,
+  // not that the last arrivals have already left the network.
   for(let minute=0;minute<600;minute++){
-    if(minute===100)s.setDemandPercent(0);
+    if(minute===100)s.setDemandPercent(10);
     s.advance(12);
     const early=s.edgeActivity('early'),middle=s.edgeActivity('middle'),last=s.edgeActivity('last');
     assert.ok(Math.abs(s.totals().conservationResidual)<1e-6);
     for(const id of ['approach','blocked','after','early','middle','last','return'])
       assert.ok(Math.abs(s.edgeActivity(id).balanceResidualLastStep)<1e-6,id);
     assert.equal(last.diversionDemandFraction,1);
+    assert.ok(s.edgeActivity('blocked').enteredVph<1);
     if(middle.diversionDemandFraction>0&&early.diversionDemandFraction===0&&!earlyActive)middleFirst=true;
     if(early.diversionDemandFraction>0)earlyActive=true;
-    if(earlyActive&&early.diversionDemandFraction===0&&middle.diversionDemandFraction>0)earlyReleased=true;
     const length=s.edgeActivity('approach').lengthM;
+    const remaining=s.routingDelayAhead('approach',length*.03/.145);
+    if(earlyActive&&remaining>60&&s.routingDelayToNextExit('approach',length*.03/.145)<3){
+      assert.ok(early.diversionDemandFraction>.19&&middle.diversionDemandFraction>.19);
+      retreat++;
+    }
+    if(earlyActive&&remaining<40&&early.diversionDemandFraction===0&&middle.diversionDemandFraction===0)
+      earlyReleased=true;
     for(const [activity,offset] of [[early,length*.03/.145],[middle,length*.08/.145]]){
       const leg=s.localRoutingDecisionDelay('approach',offset);
       assert.ok(activity.diversionDemandFraction<=s.diversionShare(leg)+.005);
@@ -58,7 +64,7 @@ test('closure queue grows and releases upstream exit choices in order',()=>{
     assert.ok(last.departedVph<=last.localDischargeLimitVph+10);
     if(earlyReleased)break;
   }
-  assert.ok(middleFirst&&earlyActive&&earlyReleased,
+  assert.ok(middleFirst&&earlyActive&&retreat>5&&earlyReleased,
     'the earlier exit is activated only as its approach becomes congested and released again');
 });
 

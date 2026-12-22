@@ -3708,7 +3708,7 @@ function createLegacyTrafficScenario(data){
     // A queued exit lane alone is not travel delay for through traffic.
     return routingCellLoss(road,k,metres);
   }
-  function physicalApproachQueueDelay(road,offset,later,anchored=false){
+  function physicalApproachQueueDelay(road,offset,later,waveCells=null){
     let current=road,from=offset,delay=0,best=0,gap=0,passedLater=false;
     const seen=new Set();
     while(current&&!seen.has(current.id)&&seen.size<1200){
@@ -3725,10 +3725,12 @@ function createLegacyTrafficScenario(data){
           if(a>=boundary-.001)passedLater=true;
           if(passedLater&&!delay)return best;
           const loss=mainlineNavigationLoss(current,k,b-a);
-          if(loss>0){delay+=loss;best=Math.max(best,delay);gap=0;}
-          else if(delay>0||anchored){
+          if(loss>0){
+            if(waveCells)waveCells.add(cellKey(current.index,k));
+            delay+=loss;best=Math.max(best,delay);gap=0;
+          }else if(delay>0){
             gap+=b-a;
-            if(gap>600){if(anchored||passedLater)return best;delay=0;gap=0;}
+            if(gap>600){if(waveCells||passedLater)return best;delay=0;gap=0;}
           }
           if(best>=285)return best;
         }
@@ -3756,21 +3758,25 @@ function createLegacyTrafficScenario(data){
     const later=nextDistinctLocalExit(road,offset);
     const leg=later?corridorDelayBetween(road,offset,later.road,later.metre):nextDecisionDelay(road,offset);
     let connected=physicalApproachQueueDelay(road,offset,later);
-    // A discharge wave can clear the first leg completely while the
-    // same queue still reaches the next junction. Keep that connection
-    // only if the downstream tail is within one stop-and-go gap. Measure
-    // the current minutes, never a remembered delay or a ramp occupancy.
-    if(later&&Number.isFinite(leg)){
-      if(connected>=VOLUNTARY_START_MIN&&connected>leg+.01){
-        connectedExits.set(key,later.terminal.index);
-      }else if(connectedExits.get(key)===later.terminal.index){
-        const beyond=nextDistinctLocalExit(later.road,later.metre);
-        const remaining=physicalApproachQueueDelay(later.road,later.metre,beyond,true);
-        if(remaining>0&&leg+remaining>=VOLUNTARY_START_MIN)
-          connected=Math.max(connected,leg+remaining);
-        else connectedExits.delete(key);
-      }else connectedExits.delete(key);
-    }else connectedExits.delete(key);
+    // Once a wave crosses a junction, its tail may retreat past the fork.
+    // Follow only the same through queue on the next leg. A new, distant
+    // queue must first spill back to this junction in its own right.
+    const previous=connectedExits.get(key);
+    const crossed=connected>=VOLUNTARY_START_MIN&&connected>leg+.01;
+    const recent=previous&&previous.terminal===later?.terminal.index&&
+      previous.revision>=routingSnapshotRevision-1;
+    connectedExits.delete(key);
+    if(later&&Number.isFinite(leg)&&(crossed||recent)){
+      const beyond=nextDistinctLocalExit(later.road,later.metre),cells=new Set();
+      const downstream=physicalApproachQueueDelay(later.road,later.metre,beyond,cells);
+      // Compare occupied physical cells, never queue labels or event IDs.
+      // No historical minutes are carried over, even on a free first leg.
+      if(downstream>0&&leg+downstream>=VOLUNTARY_START_MIN&&
+        (crossed||[...cells].some(id=>previous.cells.has(id)))){
+        connectedExits.set(key,{terminal:later.terminal.index,cells,revision:routingSnapshotRevision});
+        connected=Math.max(connected,leg+downstream);
+      }
+    }
     const result=Math.max(0,Number.isFinite(leg)?leg:0,connected);
     localDecisionMemo.set(key,result);return result;
   }
