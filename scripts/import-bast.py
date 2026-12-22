@@ -87,20 +87,23 @@ def hourly(path, stations):
                         day = dt.datetime.strptime(date.strip().decode("ascii"), "%y%m%d")
                         if day.year != station["year"]:
                             raise ValueError("Jahr der Stundenwerte prüfen")
-                        dates[date] = (day.isoweekday()%7)*24
+                        dates[date] = ((day.isoweekday()%7)*24, day.month-1)
                     hour = int(row[ih])-1
                     if not 0 <= hour < 24:
                         continue
-                    index = dates[date]+hour
+                    start, month = dates[date]
+                    index = start+hour
                     if sid not in samples:
-                        samples[sid] = ([0]*336, [0]*336)
-                    sums, n = samples[sid]
+                        samples[sid] = ([0]*336, [0]*336, [0]*12, [0]*12)
+                    sums, n, monthly, observed = samples[sid]
                     for col, flag in fields:
                         if row[flag].strip() in (b"-", b"u") and 0 <= (k:=int(row[col])) <= 20000:
                             sums[index] += k
                             n[index] += 1
+                            monthly[month] += k
+                            observed[month] += 1
                         index += 168
-    for sid, (sums, n) in samples.items():
+    for sid, (sums, n, monthly, observed) in samples.items():
         if min(n) < 12:
             continue
         profile = [round(total/count) for total,count in zip(sums,n)]
@@ -108,18 +111,30 @@ def hourly(path, stations):
         if all(.80 < sum(profile[i:i+168])/7/dtv < 1.20 for i, dtv in
                [(0, station["dtv1"]), (168, station["dtv"]-station["dtv1"])]):
             station["hours"] = profile
+            # Retain monthly effects only for near-complete months. Annual mean = 1.
+            if min(observed) >= 1220:
+                daily = [total/count for total, count in zip(monthly, observed)]
+                station["month"] = [round(x*12000/sum(daily)) for x in daily]
     print("Complete directional weeks:",sum("hours" in x for x in stations.values()))
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("annual", type=Path)
+    p.add_argument("annual", type=Path, nargs="+")
     p.add_argument("--hours", type=Path)
     p.add_argument("--output", type=Path, required=True)
     args = p.parse_args()
-    stations = annual(args.annual)
+    tables = [annual(path) for path in sorted(args.annual)]
+    stations = tables.pop()
+
     if args.hours and args.hours.exists():
         hourly(args.hours, stations)
+        if not any("hours" in s for s in stations.values()):
+            raise ValueError("Keine vollständigen Stundenprofile im Archiv")
+    for older in reversed(tables):
+        for sid, station in older.items():
+            stations.setdefault(sid, station)
+    print("Included:", len(stations), "stations on", len({s['road'] for s in stations.values()}), "motorways")
     print("Selected stations:",[(s["name"],s["dtv"],s["sv"]) for s in stations.values()
                                 if s["id"] in (7778,7130,7131,7133)])
     args.output.write_text(json.dumps(list(stations.values()), ensure_ascii=False, separators=(",",":"))+"\n")
