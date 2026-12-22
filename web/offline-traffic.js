@@ -3079,7 +3079,7 @@ function createLegacyTrafficScenario(data){
     const cause=byId.get(plan.causeEdgeId);
     const same=cause?.kind==="mainline"&&cause.ref===road.ref&&
       directedCorridorIds.get(cause.index)===directedCorridorIds.get(road.index);
-    const share=same?unplannedExitShare(road,link.fromM):
+    const share=same?Math.max(unplannedExitShare(road,link.fromM),diversionShare(delay)):
       Math.max(localDiversionShare(road,link.fromM,delay,plan),ownCarriagewayShare(road,link.fromM,plan));
     exitChoiceCache.set(key,share);
     return share;
@@ -3657,7 +3657,12 @@ function createLegacyTrafficScenario(data){
     const delay=Number.isFinite(leg)?leg:physicalApproachQueueDelay(road,offset,later);
     // If a later exit was found but cannot be reached along the proven
     // directed carriageway, don't substitute the distant incident's delay.
-    const result=later&&!Number.isFinite(leg)?0:Math.max(0,delay);
+    // Preserve the downstream delay when a queue crosses a junction or merges
+    // with an exit queue. Only follow the directed mainline; the next exit
+    // is a competing route, not the end of the driver's journey.
+    const connected=remainingConnectedQueueDelay(road,offset);
+    const downstream=measuredDelayAhead(road,offset,50000);
+    const result=Math.max(0,Number.isFinite(delay)?delay:0,connected,downstream);
     localDecisionMemo.set(key,result);return result;
   }
   function ownCarriagewayShare(road,offset,plan){
