@@ -20,7 +20,7 @@ jobs:
           mkdir -p /tmp/bast
           for year in 2025 2024; do
             url="https://www.bast.de/DE/Themen/Digitales/HF_1/Massnahmen/verkehrszaehlung/Daten/${year}_1/Jawe${year}.csv?view=renderTcDataExportCSV"
-            if curl -fLSs --retry 1 --max-time 80 "$url" -o "/tmp/bast/Jawe${year}.csv" &&
+            if curl --http1.1 --connect-timeout 12 -fLSs --max-time 65 "$url" -o "/tmp/bast/Jawe${year}.csv" &&
               grep -q 'DTV_Kfz_MobisSo_Q' "/tmp/bast/Jawe${year}.csv"; then
               echo "BASt-Jahrestabelle $year geladen"
               continue
@@ -32,8 +32,8 @@ jobs:
           if [[ ! -s /tmp/bast/Jawe2025.csv ]]; then year=2024; fi
           test -s "/tmp/bast/Jawe${year}.csv"
           echo "year=$year" >> "$GITHUB_ENV"
-          for attempt in 1 2 3; do
-            if curl -fLSs --max-time 240 "https://www.bast.de/videos/${year}_A_S.zip" -o /tmp/bast/hours.zip &&
+          for attempt in 1 2 3 4; do
+            if curl --http1.1 --connect-timeout 15 -H "Accept-Encoding: identity" -fLSs --max-time 240 "https://www.bast.de/videos/${year}_A_S.zip" -o /tmp/bast/hours.zip &&
               unzip -tq /tmp/bast/hours.zip; then
               break
             fi

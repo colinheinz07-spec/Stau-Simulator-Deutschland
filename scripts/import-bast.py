@@ -97,7 +97,7 @@ def hourly(path, stations):
                         samples[sid] = ([0]*336, [0]*336, [0]*12, [0]*12)
                     sums, n, monthly, observed = samples[sid]
                     for col, flag in fields:
-                        if row[flag].strip() in (b"-", b"u") and 0 <= (k:=int(row[col])) <= 20000:
+                        if row[flag].strip() in (b"-", b"u") and row[col].strip().isdigit() and 0 <= (k:=int(row[col])) <= 20000:
                             sums[index] += k
                             n[index] += 1
                             monthly[month] += k
