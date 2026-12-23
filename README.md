@@ -1,10 +1,10 @@
 # 🚗 Stau-Simulator Deutschland
 
-## Version 0.10.52 – Von der Eifel und dem Bergischen Land bis Rhein-Main
+## Version 0.10.53 – Von der Eifel und dem Bergischen Land bis Rhein-Main
 
 Die Standardkarte in `web/index.html` verbindet die A1 zwischen Blankenheim und Wermelskirchen, die A3 vom Dreieck Langenfeld bis zum Offenbacher Kreuz und die A61 bis Rheinböllen. Die A553 führt vom Kreuz Bliesheim bis Brühl-Nord. Die A4 reicht ab Köln-Ost bis Overath, die A66 von Wiesbaden-Erbenheim bis zum Nordwestkreuz Frankfurt. Teile der A5, A542, A648, A661 und A67 bilden die angrenzenden Verbindungen.
 
-- 3.394 Hauptfahrbahnabschnitte auf 21 Autobahnen und 442 Zuflüsse. Die Standardkarte ist auch die Karte für die lokale Vorschau und den Web Worker. Der separate Kachelimport über `?map=tiles` hat einen eigenen Zuschnitt.
+- 3.394 Hauptfahrbahnabschnitte auf 21 Autobahnen und 443 Zuflüsse. Die Standardkarte ist auch die Karte für die lokale Vorschau und den Web Worker. Der separate Kachelimport über `?map=tiles` hat einen eigenen Zuschnitt.
 - Eine entfernte Verzögerung von fünf oder sechs Stunden leitet den Zufluss am Kartenrand nicht pauschal um. Die Bereitschaft zum Ausweichen richtet sich nach dem Zeitverlust bis zur nächsten erreichbaren Abfahrt und einem dort anschließenden Rückstau. Für den Reisezeitvergleich zählt weiterhin die gesamte Route.
 - Die Daten für die Erweiterung stammen von [OpenStreetMap-Mitwirkenden](https://www.openstreetmap.org/copyright) unter ODbL, [Geofabrik-Extrakte](https://download.geofabrik.de/europe/germany.html) vom 22.12.2026 für Köln, Düsseldorf, Hessen und Rheinland-Pfalz. Fahrbahnen sind über gemeinsame Stützpunkte verbunden. An den Netzgrenzen enden Fahrten oder beginnen neue. Die getrennten Richtungen enden in Blankenheim und Brühl vor dem Übergang ins lokale Straßennetz.
 - [Verkehrsprofile und Modellannahmen](docs/BAST.md). Die Anteile an den Rampen und Reisezeiten außerhalb des Netzes bleiben Modellwerte. Neue Straßen enthalten keine automatisch bestätigten, ausgeschilderten Bedarfsumleitungen.

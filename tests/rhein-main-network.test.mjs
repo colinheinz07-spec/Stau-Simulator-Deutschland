@@ -40,6 +40,10 @@ test('Standardkarte verbindet die neuen Außenäste in beiden Richtungen',()=>{
     assert.ok(data.junctions.some(j=>j[2]===name),name);
     assert.ok(data.roads.some(r=>r[1]==='ramp'&&r[5].includes(name)&&s.reachable(r[0])),name);
   }
+  const merheim=data.roads.find(r=>r[6]===132624458);
+  assert.equal(merheim[2],'A4');
+  assert.match(merheim[5],/Köln-Merheim/);
+  assert.ok(s.reachable(merheim[0]));
   for(const id of ['A3-194765093','A3-332121766','A61-824372859','A1-315791980','A553-235108899']){
     assert.equal(s.edgeActivity(id).source,false,'keine doppelte Einspeisung auf '+id);
   }

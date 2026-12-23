@@ -2546,14 +2546,23 @@ function createLegacyTrafficScenario(data){
   let localTurnScaleMinute=-1;
   // When long-distance demand grows, the regular local destinations cannot
   // consume the same fraction as at rush hour. Scale only the ordinary
-  // local off-ramp weights, never motorway-to-motorway transfer weights or
-  // forced diversions. The vehicles remaining on the mainline are conserved.
+  // local off-ramp weights. Without counter profiles, secondary motorway
+  // transfers also carry a regional component, handled below.
   function localTurnScale(edge){
     const now=clockMs(),minute=Math.floor(now/60000);
     if(minute!==localTurnScaleMinute){localTurnScaleCache.clear();localTurnScaleMinute=minute;}
     if(localTurnScaleCache.has(edge.id))return localTurnScaleCache.get(edge.id);
     const scale=traffic.localShare(profileAt(edge),now);
     localTurnScaleCache.set(edge.id,scale);return scale;
+  }
+  function ordinaryRampScale(edge,target){
+    if(target.kind!=="ramp")return 1;
+    const terminal=localTerminal(target);
+    if(terminal)return /\bAS\b|Abfahrt/i.test(terminal.name)?localTurnScale(edge):1;
+    // The fallback model has no measured turning shares. Retain a
+    // through component on interchanges at night as the corridor grows.
+    if(!traffic.stationCount&&edge.ref==="A3")return localTurnScale(edge);
+    return 1;
   }
   function closureMatches(effect,eventId){
     return !eventId||effect.event.id===eventId||effect.contributingClosureIds?.includes(eventId);
@@ -5541,7 +5550,7 @@ function createLegacyTrafficScenario(data){
       if(rerouting){if(fork.active)for(const c of cells)clearTurnWaiting(c.edge,c.k);fork.active=false;continue;}
       if(!localVoluntary&&!closureDecision?.closureDecision)releaseVoluntaryWaiting(edge,k,new Set(shares.keys()));
       fork.active=true;
-      const weights=moves.map(t=>({key:cellKey(t.to,t.toCell),weight:t.weight*(edges[t.to].kind==="ramp"&&localTerminal(edges[t.to])?localTurnScale(edge):1)}));
+      const weights=moves.map(t=>({key:cellKey(t.to,t.toCell),weight:t.weight*ordinaryRampScale(edge,edges[t.to])}));
       const sum=weights.reduce((n,t)=>n+t.weight,0);
       for(const {edge:road,k:cell} of cells){
         const pending=road.turnStock[cell]||new Map();
@@ -5872,13 +5881,7 @@ function createLegacyTrafficScenario(data){
           }
         if(edge.kind==="mainline"&&!strictSplit&&diversionIntent===0&&
           options.some(opt=>opt.to!==j&&edges[opt.to].kind==="ramp")){
-          const scale=localTurnScale(edge);
-          if(scale<.999)for(const opt of options){
-            const target=edges[opt.to];
-            if(target.kind!=="ramp")continue;
-            const terminal=localTerminal(target);
-            if(terminal&&/\bAS\b|Abfahrt/i.test(terminal.name))opt.weight*=scale;
-          }
+          for(const opt of options)opt.weight*=ordinaryRampScale(edge,edges[opt.to]);
         }
         if(!options.length&&!outsideWeight)continue;
         if(options.length>1&&hasLegalClosureDetour&&!strictSplit&&!routeTotal&&diversionIntent>=1-1e-9)

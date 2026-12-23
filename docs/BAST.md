@@ -4,7 +4,9 @@
 
 Ein Tipp auf eine Hauptfahrbahn öffnet die Streckendetails. Unter **Verkehr im Jahresmittel** steht der durchschnittliche tägliche Verkehr (DTV) in beiden Fahrtrichtungen zusammen. Daneben zeigt die App den Anteil in der gewählten Fahrtrichtung und den Schwerverkehrsanteil am Querschnitt. Der aktuell simulierte Verkehrsfluss und die aufnehmbare Fahrzeugmenge sind dagegen Stundenwerte in Kfz/h.
 
-Die Standardkarte enthält 3.394 Hauptfahrbahnabschnitte auf 21 Autobahnen (Version 0.10.52). Der bundesweite Datenbestand kann auch weitere Kartenausschnitte versorgen. Eine Zählstelle erweitert das befahrbare Straßennetz nicht.
+Die Standardkarte enthält 3.394 Hauptfahrbahnabschnitte auf 21 Autobahnen (Version 0.10.53). Der bundesweite Datenbestand kann auch weitere Kartenausschnitte versorgen. Eine Zählstelle erweitert das befahrbare Straßennetz nicht.
+
+Fehlt die lokale Datei mit den Zählstellen, verwendet die Simulation regionale Schätzwerte. Auf der A1 sinkt die geschätzte Spitzenbelastung vom Kölner Ring in Richtung Blankenheim. Die A4 erhält an der Kölner Stadtzufahrt einen eigenen Ansatz, da der Verkehr von der A3 erst am Kreuz dazukommt. An der A3 nimmt in diesem Ersatzmodell nachts auch der Anteil der freiwilligen Abbieger an Autobahnkreuzen ab. Diese Annahmen ersetzen keine gemessenen Abbiegeströme.
 
 ## Quellen und Bearbeitung
 

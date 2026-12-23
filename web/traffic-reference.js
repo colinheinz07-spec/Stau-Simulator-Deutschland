@@ -644,7 +644,14 @@ function referenceForRoad(row,point=row[4][0],travel=row[4]){
   const ref=normRef(row[2]),points=row[4],name=row[5]||"";
   const key=motorwayDirection(ref,points,name);
   const section=catalog.length||!REFERENCE_PEAKS[key]?sectionProfile(ref,point,travel):null;
-  const peak=section?.peakVph??REFERENCE_PEAKS[key]??0;
+  let peak=section?.peakVph??REFERENCE_PEAKS[key]??0;
+  // Without the counter bundle, taper the old Cologne ring peaks into
+  // the Eifel and Bergisches Land. The urban A4 approach at Köln-Ost
+  // supplies only its own share before the A3 transfers join.
+  if(!section&&ref==="A1"&&point[0]>=50.45&&point[0]<50.77&&point[1]<6.9)
+    peak=1400+(peak-1400)*Math.max(0,(point[0]-50.55)/.22);
+  if(!section&&ref==="A4"&&point[1]>7.02&&point[1]<7.34&&point[0]>50.94&&point[0]<51)
+    peak=point[1]<7.05?2100:Math.max(2150,3500-5500*(point[1]-7.08));
   return {key,ref,points,peakVph:peak,kind:row[1],family:regionFor(key,ref,points),section};
 }
 function junctionEntryPeak(row,descriptor=referenceForRoad(row)){

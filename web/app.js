@@ -1,6 +1,6 @@
 import {motorwayMapEdges,assembleVisibleTiles,layoutJunctionLabels} from "./dist/06_Karte.js";
 import {chooseMapTiles,createTileRepository,edgeSummary} from "./network-loader.js";
-import {createTrafficScenario} from "./simulation-controller.js?v=0.10.52";
+import {createTrafficScenario} from "./simulation-controller.js?v=0.10.53";
 import {auditConnections} from "./dist/01_Strassennetz.js";
 
 const $=id=>document.getElementById(id);
