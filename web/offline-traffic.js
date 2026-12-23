@@ -1281,6 +1281,8 @@ function createLegacyTrafficScenario(data){
   }
   function listEvents(){
     return [...eventRecords.values()].map(record=>({...record.spec,
+      ...(automatic.has(record.spec.id)?{automatic:automatic.get(record.spec.id).label,
+        phase:["Entstehung","Absicherung und Bergung","Freigabe"][automatic.get(record.spec.id).phase]}:{}),
       coveredLengthM:record.coveredLengthM,truncated:record.truncated}));
   }
   // A roadworks interval may span dozens of OSM Ways. Selection must return
@@ -1658,6 +1660,7 @@ function createLegacyTrafficScenario(data){
     if(eventRecords.size>=150&&!eventRecords.has(spec?.id))
       throw Error("Maximal 150 Ereignisse im mobilen Prototyp");
     const valid=checkedEvent(spec);
+    automatic.delete(valid.spec.id);
     eventRecords.set(valid.spec.id,valid);effectsStamp=null;detourPlansKey=null;
     exposureEpoch++;
     updateEffects();
@@ -1666,6 +1669,7 @@ function createLegacyTrafficScenario(data){
       truncated:valid.truncated};
   }
   function removeEvent(id){
+    automatic.delete(id);
     const removed=eventRecords.delete(id);effectsStamp=null;detourPlansKey=null;
     if(removed)exposureEpoch++;
     updateEffects();recomputeSpeeds();return removed;
@@ -2428,6 +2432,8 @@ function createLegacyTrafficScenario(data){
     return edge?blockedEffectSpans(edge,effects).map(x=>({fromM:x.fromM,toM:x.toM})):[];
   }
   function reset(clearEvents=false){
+    for(const id of automatic.keys())eventRecords.delete(id);
+    automatic.clear();
     elapsed=0;generated=0;exited=0;initialVehicles=0;warmedUp=false;
     outsideVehicles=0;detouredVehicles=0;returnedVehicles=0;
     detourTrips.length=0;detourBatchIndex.clear();
@@ -3908,6 +3914,29 @@ function createLegacyTrafficScenario(data){
       const onwardLeg=directedDelayToCause(road,offset,plan.causeEdgeId,null,true);
       if(Number.isFinite(onwardLeg))observed=Math.min(observed,onwardLeg);
     }
+    // At the last feeder AS compare the local exit with the sibling
+    // arm before capping willingness by the delay on that open arm.
+    const sibling=preferredTransfer(road,offset,plan);
+    if(sibling&&plan&&sibling.plan.transferRef===edges[plan.reentry].ref&&sibling.from.links.every(t=>edges[t.to].kind==="ramp")&&!later&&plan.reentry===sibling.plan.reentry){
+      const travel=directedDelayToCause(road,offset,sibling.exit.road.id,sibling.exit.metre,false,false,true)+
+        directedDelayToCause(road,offset,sibling.exit.road.id,sibling.exit.metre);
+      if(Number.isFinite(travel)&&plan.durationS/60<travel+sibling.plan.durationS/60)
+        return plan.kind==="closure"?1:diversionShare(observed);
+    }
+    if(!later&&plan&&observed>=VOLUNTARY_START_MIN&&plan.kind!=="closure"){
+      // Compare the last feeder exit with an open opposite arm. Bound the
+      // earlier decision only if the alternate exit really is cheaper.
+      for(const choices of dynamicTransferChoices.values())for(const option of choices){
+        if(option.from.ref!==road.ref||option.causeEdgeId!==plan.causeEdgeId||
+          option.plan.reentry!==plan.reentry||!option.from.links.every(t=>edges[t.to].kind==="ramp"))continue;
+        const toFork=corridorMinutes(road,offset,option.from,option.good.fromM);
+        if(!Number.isFinite(toFork))continue;
+        cohortPath(option.plan.terminal);
+        const arm=routePathCosts.get(option.plan.terminal).get(cellKey(option.good.to,option.good.toCell));
+        if(Number.isFinite(arm)&&toFork+arm+option.plan.durationS/60<plan.durationS/60)
+          return diversionShare(Math.min(observed,toFork+arm));
+      }
+    }
     const preferred=preferredTransferDelay(road,offset,plan);
     return diversionShare(Math.min(observed,preferred??Infinity));
   }
@@ -4805,6 +4834,13 @@ function createLegacyTrafficScenario(data){
         const arrival=rampMainlineArrivals(source,(a,b)=>!blockedMovement(a,b)).find(a=>
           a.road.ref===source.ref&&Number.isFinite(closureDistanceAhead(a.road,a.metre,Infinity,plan.closureId)));
         if(!arrival)continue;
+        // An entry has its own demand. A compulsory exit share is not
+        // an origin share when a downstream interchange remains open.
+        let escape=false;
+        routeForks(arrival.road,arrival.metre,(road,link)=>{
+          if(fallbackTransfers.has(road.index+":"+link.to)){escape=true;return false;}
+        });
+        if(escape)continue;
         const fraction=mandatoryLocalShare(arrival.road,arrival.metre);
         if(fraction>0)localSourceDetours.set(source.index,{plan,fraction});
       }
@@ -4878,7 +4914,7 @@ function createLegacyTrafficScenario(data){
       }
       // The entry is a public-road origin. Drivers choosing not to enter
       // are accounted as external journeys even when no return is mapped.
-      result={plan:best,fraction:entryShare};
+      if(best)result={plan:best,fraction:entryShare};
     }
     localSourceChoiceCache.set(source.index,result);return result;
   }
@@ -5054,7 +5090,42 @@ function createLegacyTrafficScenario(data){
     }
     return best;
   }
+  // A transfer can end at a public exit on the other motorway.
+  // Compare that journey with the long motorway bypass to the same target.
+  function transferViaExit(edge,k,options,bypass){
+    if(!fallbackTransfers.size)return null;
+    for(const turn of options){
+      const first=fallbackTransfers.get(edge.index+":"+turn.to);
+      const plan=fallbackExits.get(first);
+      if(!plan||blockedMovement(edge,turn))continue;
+      const direct=edge.links.filter(t=>t.fromCell===k&&blockedMovement(edge,t)&&
+        edges[t.to].kind==="mainline"&&edges[t.to].ref===edge.ref);
+      if(!direct.length)continue;
+      cohortPath(plan.terminal);
+      const local=routePathCosts.get(plan.terminal).get(cellKey(turn.to,turn.toCell));
+      if(!Number.isFinite(local))continue;
+      let split=null;
+      if(bypass&&bypass.turn.to===turn.to&&bypass.closureId===plan.closureId){
+        cohortPath(bypass.target);
+        const rest=routePathCosts.get(bypass.target).get(cellKey(plan.reentry,0));
+        if(Number.isFinite(rest)){
+          // Estimated local travel times have several minutes of uncertainty.
+          // Preserve both destinations on the common connector.
+          const diff=local+plan.durationS/60+returnWaitMinutes(plan.reentry)+rest-bypass.alternative;
+          const share=1/(1+Math.exp(diff/6));
+          split=[[plan.terminal,share],[bypass.target,1-share]];
+        }
+      }
+      const weight=direct.reduce((sum,t)=>sum+t.weight,0);
+      return {turn,target:plan.terminal,share:1,through:[],weight,split};
+    }
+    return null;
+  }
   function motorwayChoice(edge,k,options){
+    const bypass=longMotorwayChoice(edge,k,options);
+    return transferViaExit(edge,k,options,bypass)||bypass;
+  }
+  function longMotorwayChoice(edge,k,options){
     const candidates=motorwayAlternatives.get(cellKey(edge.index,k));
     if(!candidates?.length)return null;
     const through=options.filter(o=>o.to===edge.index||edges[o.to].kind==="mainline"&&edges[o.to].ref===edge.ref);
@@ -5195,6 +5266,62 @@ function createLegacyTrafficScenario(data){
         detourTrips.push(trip);detourBatchIndex.set(key,trip);
       }
     }
+  }
+  // Only the interactive app opts in. Scripted scenarios remain reproducible.
+  let randomSettings={frequency:"off",severity:"all",weather:true},serial=0;
+  const automatic=new Map();
+  function configureRandomEvents(settings){
+    randomSettings={...randomSettings,...settings};
+  }
+  function updateRandomEvents(){
+    for(const [id,event] of automatic){
+      if(elapsed>=event.end){removeEvent(id);continue;}
+      const phase=elapsed>=event.release?2:elapsed>=event.secure?1:0;
+      if(phase===event.phase)continue;
+      const spec=eventRecords.get(id).spec;
+      const closedLanes=phase===2?spec.closedLanes.slice(1):spec.closedLanes;
+      const speedKmh=phase===2?80:spec.speedKmh?60:0;
+      setEvent({...spec,closedLanes,speedKmh});
+      event.phase=phase;
+      automatic.set(id,event);
+    }
+    const factor=({low:.3,real:1,high:4,extreme:12})[randomSettings.frequency];
+    if(!factor||automatic.size>=8||eventRecords.size>=149)return;
+    // Weighted reservoir over occupied cells. The rate is a simulation
+    // parameter per vehicle-hour, not a measured incident statistic.
+    let total=0,pick=null;
+    for(const road of edges){
+      if(road.kind!=="mainline"||activeEffects.has(road.id))continue;
+      for(let k=0;k<road.n;k++){
+        if(!(road.stock[k]>.01))continue;
+        const queued=visualCellState(road,k).speed<35;
+        const heavy=road.profiles?.[k]?.heavy??.14;
+        const weight=road.stock[k]*(1+heavy)*(queued?2:1);
+        total+=weight;
+        if(Math.random()*total<weight)pick={road,k,queued,heavy};
+      }
+    }
+    if(!pick||Math.random()>=-Math.expm1(-factor*total/1200000))return;
+    const {road,k,queued,heavy}=pick;
+    const major=randomSettings.severity==="major"||
+      randomSettings.severity!=="minor"&&Math.random()<.12+heavy*.3;
+    const types=major?["Unfall","Fahrzeugbrand","Unfall"]:
+      ["Panne","Gegenstände","Notfallreparatur","Panne","Unfall"];
+    if(randomSettings.weather&&!queued)types.push("Unwetter");
+    let label=types[Math.floor(Math.random()*types.length)];
+    if(label==="Unfall"&&Math.random()<heavy)label="Lkw-Unfall";
+    if(queued)label=major?"Folgeunfall":"Panne im Stau";
+    const kind=label.includes("Panne")?"breakdown":label==="Notfallreparatur"?"roadworks":"accident";
+    const width=Math.min(road.lanes,lanesAt(road,k));
+    const count=major?(Math.random()<.25?width:Math.min(width,2)):Math.min(1,width-1);
+    const id="auto_"+(++serial);
+    if(eventRecords.has(id))return;
+    const duration=60*Math.floor(major?55+Math.random()*160:12+Math.random()*39);
+    const offsetM=(k+.5)*road.cellLength;
+    setEvent({id,edgeId:road.id,offsetM,kind,lengthM:Math.max(1,Math.min(100,Math.floor(road.lengthM-offsetM))),
+      closedLanes:Array.from({length:count},(_,i)=>i),speedKmh:count===width?0:40,
+      shoulder:"normal",hasShoulder:false});
+    automatic.set(id,{label,phase:0,secure:elapsed+300,release:elapsed+duration*.75,end:elapsed+duration});
   }
   function step(dt=5,refreshSpeeds=true){
     if(!finite(dt)||dt<=0||dt>15)throw Error("Ungültiger Simulationstakt");
@@ -5572,9 +5699,9 @@ function createLegacyTrafficScenario(data){
           }
         }
         if(motorway){
-          const throughWeight=motorway.through.reduce((n,turn)=>n+turn.weight,0)||20;
+          const throughWeight=motorway.weight||motorway.through.reduce((n,turn)=>n+turn.weight,0)||20;
           const rawShare=motorway.share;
-          const effectiveShare=remainingDiversionShare(ordinaryStock,edge.screenedStock[k],rawShare);
+          const effectiveShare=motorway.weight?1:remainingDiversionShare(ordinaryStock,edge.screenedStock[k],rawShare);
           screenThroughAt=rawShare;
           const moved=throughWeight*effectiveShare;
           let alternate=options.find(o=>o.to===motorway.turn.to&&o.toCell===motorway.turn.toCell);
@@ -5584,6 +5711,7 @@ function createLegacyTrafficScenario(data){
           alternate.weight+=moved;
           alternate.markFraction=moved/alternate.weight;
           alternate.newRouteTerminal=motorway.target;
+          alternate.routeSplit=motorway.split;
           alternate.ignoreBypass=true;
           strictSplit=true;
         }else if(!dynamic&&edge.kind==="mainline"&&legalTurns.some(link=>
@@ -5813,7 +5941,7 @@ function createLegacyTrafficScenario(data){
             const fraction=waiting&&(voluntaryLocalDecision||screenThroughAt>0)?
               clamp01(waiting.amount/Math.max(.001,edge.turnStock[k].get(key)||0)):opt.markFraction;
             const screen=edges[opt.to].kind==="mainline"&&edges[opt.to].ref===edge.ref&&!opt.diversionEligible?screenThroughAt:0;
-            for(const target of targets)push(opt.to,opt.toCell,j,k,want/targets.length,opt.mark===true,opt.tagShare??ordinaryTagShare,fraction,opt.protect,null,target,opt.ignoreBypass,ordinaryTurns?key:null,null,false,screen);
+            for(const [target,portion] of opt.routeSplit||targets.map(id=>[id,1/targets.length]))push(opt.to,opt.toCell,j,k,want*portion,opt.mark===true,opt.tagShare??ordinaryTagShare,fraction,opt.protect,null,target,opt.ignoreBypass,ordinaryTurns?key:null,null,false,screen);
           }
         }
         if(outsideWeight){
@@ -6201,7 +6329,9 @@ function createLegacyTrafficScenario(data){
       edge.enteredVph+=alpha*(enteredStep[j]*3600/dt-edge.enteredVph);
       edge.departedVph+=alpha*(departedStep[j]*3600/dt-edge.departedVph);
     }
+    const previousMinute=Math.floor(elapsed/60);
     elapsed+=dt;
+    if(Math.floor(elapsed/60)!==previousMinute)updateRandomEvents();
     if(refreshSpeeds){recomputeSpeeds();reconcileLocalDecisions();}
     const stats=totals();
     if(Math.abs(stats.conservationResidual)>1e-5*Math.max(1,generated))
@@ -6335,7 +6465,7 @@ function createLegacyTrafficScenario(data){
   function speed(id){return byId.get(rampAliases.get(id)??id)?.speed??null;}
   function color(id){const edge=byId.get(rampAliases.get(id)??id);return edge?colourForSpeed(edge.speed):"free";}
   return {advance,step,refresh:()=>{recomputeSpeeds();return totals();},reset,warmStart,setMode,setEvent,removeEvent,listEvents,eventsOnRoad,visualBands,closureBands,
-    setSimulationStart,clockMs,eventStatus,setDemandPercent,totals,speed,color,mode,
+    configureRandomEvents,setSimulationStart,clockMs,eventStatus,setDemandPercent,totals,speed,color,mode,
     activeEvents,jamSummaries:()=>jamGroups,queueRoadInfo,sourceCount:()=>sources.length,edgeCount:()=>edges.length,
     edgeActivity,hasEdge:id=>byId.has(id),reachable:id=>reachable.has(id),reachableCount:()=>reachable.size,
     excludedTrapMovements:()=>excludedTrapMovements,

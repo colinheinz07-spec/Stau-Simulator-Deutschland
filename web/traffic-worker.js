@@ -63,7 +63,7 @@ function run(){
     }
   }catch(error){fail(error);}
 }
-const mutations=new Set(["setEvent","restoreEvent","removeEvent","setMode","reset","setSimulationStart","setDemandPercent"]);
+const mutations=new Set(["setEvent","restoreEvent","removeEvent","setMode","reset","setSimulationStart","setDemandPercent","configureRandomEvents"]);
 function applyMutation(m){
   if(!mutations.has(m.method))throw Error("Unbekannter Modellbefehl");
   revision=m.revision;

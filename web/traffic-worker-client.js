@@ -5,7 +5,7 @@
 function createWorkerTrafficScenario(local,onUpdate,onFailure,onProgress){
   if(typeof global.Worker!=="function")return null;
   let worker;
-  try{worker=new global.Worker("./traffic-worker.js?v=0.10.50");}catch(error){return null;}
+  try{worker=new global.Worker("./traffic-worker.js?v=0.10.51");}catch(error){return null;}
   let ready=false,failed=false,revision=0,snapshot=null,detail=null,selected=null,queue=[];
   let unsubscribeSigned;
   let running=false,progress=null;
@@ -82,6 +82,7 @@ function createWorkerTrafficScenario(local,onUpdate,onFailure,onProgress){
     visualBands:id=>traffic.get(id)||[],closureBands:id=>closures.get(id)||[],
     closureGatePoints:()=>state.gates,closureAccessPoints:()=>state.access,
     signedDetourTraffic:()=>state.signed,
+    listEvents:()=>snapshot?.revision===revision&&state.events?state.events:local.listEvents(),
     activeEvents:()=>state.active,
     eventStatus,
     eventsOnRoad:id=>detail?.id===id?detail.events:local.eventsOnRoad(id),
@@ -98,7 +99,7 @@ function createWorkerTrafficScenario(local,onUpdate,onFailure,onProgress){
     speed:()=>null,
     refresh:()=>state.stats
   };
-  for(const method of ["setEvent","restoreEvent","removeEvent","setMode","reset","setSimulationStart","setDemandPercent"])
+  for(const method of ["setEvent","restoreEvent","removeEvent","setMode","reset","setSimulationStart","setDemandPercent","configureRandomEvents"])
     api[method]=(...args)=>mutate(method,args);
   const signed=global.StauBedarfsumleitungen;
   let signedRevision=-1;

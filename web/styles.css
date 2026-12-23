@@ -83,3 +83,9 @@ button,.map-toolbar a,.settings-nav a{touch-action:manipulation}
   html:has(body.canvas-preview){scroll-behavior:auto}
   @supports(overflow:clip){body.canvas-preview{overflow-x:clip}}
 }
+
+#random-events{color:#d7eaf6;font-size:14px;margin:6px 0}
+#random-events summary{cursor:pointer;padding:9px 0;font-weight:650}
+#random-events label{display:flex;align-items:center;gap:8px;margin:8px 0}
+#random-events select{margin-left:auto;max-width:60%;padding:6px;border:1px solid #426078;border-radius:7px;background:#0d2538;color:white;font-size:16px}
+#random-events input{width:18px;height:18px;accent-color:#55bfdd}

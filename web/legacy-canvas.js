@@ -1051,6 +1051,12 @@ async function startLegacyCanvas(existingMap=null){
   $("sim-toggle").addEventListener("click",()=>{
     if(simRunning)pauseSimulation();else startSimulation();
   });
+  if($("random-events")){
+    const configure=()=>scenario.configureRandomEvents?.({frequency:$("random-rate").value,
+      severity:$("random-severity").value,weather:$("random-weather").checked});
+    $("random-events").addEventListener("change",configure);
+    configure();
+  }
   $("sim-demand").addEventListener("input",event=>{
     const pct=Number(event.target.value);
     scenario.setDemandPercent(pct);

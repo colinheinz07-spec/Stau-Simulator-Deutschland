@@ -28,7 +28,7 @@ function createOfflineEventEditor(options){
   scenario.setSimulationStart(calendar.localInstant(startClock.value.slice(0,10),
     startClock.value.slice(11,16)));
   function persist(){
-    try{global.localStorage?.setItem(STORAGE,JSON.stringify(scenario.listEvents()));}
+    try{global.localStorage?.setItem(STORAGE,JSON.stringify(scenario.listEvents().filter(e=>!e.automatic)));}
     catch(ex){console.warn("Ereignisse konnten nicht lokal gespeichert werden",ex);}
   }
   function load(){
@@ -252,7 +252,7 @@ function createOfflineEventEditor(options){
     for(const ev of values){
       const box=document.createElement("div");box.className="planned-event";
       const name=document.createElement("strong");
-      name.textContent=SYMBOLS[ev.kind]+" "+NAMES[ev.kind]+" · "+
+      name.textContent=SYMBOLS[ev.kind]+" "+(ev.automatic?"Zufall · "+ev.automatic+" · "+ev.phase:NAMES[ev.kind])+" · "+
         (roadLabel?.(ev.edgeId)|| (ev.edgeId.startsWith("A")?ev.edgeId.split("-")[0]:"OSM-Rampe"));
       const info=document.createElement("small");
       const closure=ev.closedLanes.length?
