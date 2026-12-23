@@ -3918,8 +3918,7 @@ function createLegacyTrafficScenario(data){
     // arm before capping willingness by the delay on that open arm.
     const sibling=preferredTransfer(road,offset,plan);
     if(sibling&&plan&&sibling.plan.transferRef===edges[plan.reentry].ref&&sibling.from.links.every(t=>edges[t.to].kind==="ramp")&&!later&&plan.reentry===sibling.plan.reentry){
-      const travel=directedDelayToCause(road,offset,sibling.exit.road.id,sibling.exit.metre,false,false,true)+
-        directedDelayToCause(road,offset,sibling.exit.road.id,sibling.exit.metre);
+      const travel=directedDelayToCause(road,offset,sibling.exit.road.id,sibling.exit.metre,false,false,true);
       if(Number.isFinite(travel)&&plan.durationS/60<travel+sibling.plan.durationS/60)
         return plan.kind==="closure"?1:diversionShare(observed);
     }
@@ -4836,11 +4835,16 @@ function createLegacyTrafficScenario(data){
         if(!arrival)continue;
         // An entry has its own demand. A compulsory exit share is not
         // an origin share when a downstream interchange remains open.
-        let escape=false;
+        let escape=null;
         routeForks(arrival.road,arrival.metre,(road,link)=>{
-          if(fallbackTransfers.has(road.index+":"+link.to)){escape=true;return false;}
+          const first=fallbackTransfers.get(road.index+":"+link.to);
+          const via=fallbackExits.get(first);
+          if(via?.closureId===plan.closureId){escape=via;return false;}
         });
-        if(escape)continue;
+        // If the designated opposite arm leads right back to this
+        // junction, starting locally avoids a pointless motorway loop.
+        const signedHere=escape&&shorterSignedReturn(escape,label);
+        if(escape&&!signedHere)continue;
         const fraction=mandatoryLocalShare(arrival.road,arrival.metre);
         if(fraction>0)localSourceDetours.set(source.index,{plan,fraction});
       }
@@ -4914,7 +4918,7 @@ function createLegacyTrafficScenario(data){
       }
       // The entry is a public-road origin. Drivers choosing not to enter
       // are accounted as external journeys even when no return is mapped.
-      if(best)result={plan:best,fraction:entryShare};
+      result={plan:best,fraction:entryShare};
     }
     localSourceChoiceCache.set(source.index,result);return result;
   }
@@ -5092,12 +5096,20 @@ function createLegacyTrafficScenario(data){
   }
   // A transfer can end at a public exit on the other motorway.
   // Compare that journey with the long motorway bypass to the same target.
+  function shorterSignedReturn(plan,label=null){
+    // Allow for uncertainty in estimated public-road travel times.
+    return [...fallbackExits.values()].some(p=>p.designated&&p.closureId===plan.closureId&&
+      (!label||junctionLabel(edges[p.terminal])===label)&&p.durationS<plan.durationS*.8);
+  }
   function transferViaExit(edge,k,options,bypass){
     if(!fallbackTransfers.size)return null;
     for(const turn of options){
       const first=fallbackTransfers.get(edge.index+":"+turn.to);
       const plan=fallbackExits.get(first);
       if(!plan||blockedMovement(edge,turn))continue;
+      // Preserve the established evacuation of traffic already past
+      // the signed junction when the motorway bypass is a long detour.
+      if(shorterSignedReturn(plan))continue;
       const direct=edge.links.filter(t=>t.fromCell===k&&blockedMovement(edge,t)&&
         edges[t.to].kind==="mainline"&&edges[t.to].ref===edge.ref);
       if(!direct.length)continue;
