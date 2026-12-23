@@ -6,7 +6,7 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const RAD=Math.PI/180;
-const CORRIDOR=[[50.15,6.80],[51.06,8.21]];
+const CORRIDOR=[[49.97,6.64],[51.17,8.78]];
 const GERMANY=[[47.1,5.65],[55.15,15.35]];
 function merc(point){
   const lat=Math.max(-85,Math.min(85,point[0]))*RAD;

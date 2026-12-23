@@ -23,7 +23,7 @@ def exercise(browser, name, width, height):
         page.wait_for_function('document.querySelector("#sim-toggle").title.includes("im Web Worker")')
         box = page.locator("#map canvas").first.bounding_box()
         # The same initial bounds as fit(CORRIDOR), test a real touch on A3.
-        a, b = merc(50.15, 6.80), merc(51.06, 8.21)
+        a, b = merc(49.97, 6.64), merc(51.17, 8.78)
         scale = min(max(150, box["width"]-42)/abs(a[0]-b[0]),
                     max(180, box["height"]-56)/abs(a[1]-b[1]))
         pt = merc(50.45367, 7.77734)

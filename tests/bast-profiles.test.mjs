@@ -85,11 +85,11 @@ test("Gesamte Standardkarte – Quellen, lange Abschnitte, Baustelle, Sperrung u
   model.setSimulationStart(instant);
   const main=data.roads.filter(r=>r[1]==="mainline"&&model.hasEdge(r[0]));
   const sources=model.sourceProfiles();
-  assert.equal(sources.length,243);
-  assert.equal(sources.filter(s=>s.kind==="mainline").length,18);
+  assert.equal(sources.length,442);
+  assert.equal(sources.filter(s=>s.kind==="mainline").length,31);
   assert.ok(sources.every(s=>s.reference?.dtv>0&&s.peakVph>0&&Number.isFinite(s.peakVph)));
-  assert.equal(main.length,1916);
-  assert.equal(new Set(main.map(r=>r[2])).size,14);
+  assert.equal(main.length,3394);
+  assert.equal(new Set(main.map(r=>r[2])).size,21);
   let estimated=0;
   const refs=new Map(stations.map(s=>[s.id,"A"+s.road]));
   for(const [id,,ref] of main){

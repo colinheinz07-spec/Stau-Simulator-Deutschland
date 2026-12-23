@@ -40,7 +40,7 @@ test('full closures use the expanded real junctions and a mapped A61 return from
     ['A61-4412261',/Bad Neuenahr/,/Sinzig/,/Niederzissen/],
     ['A571-72490998',/Ehlingen/,/Löhndorf/,null],
     ['A573-28370970',/Bad Neuenahr-Ahrweiler/,/Bad Neuenahr-West/,/Bad Neuenahr-West/],
-    ['A48-489943812',/Koblenz-Nord/,/AK Koblenz/,/A61.*Plaidt/]
+    ['A48-489943812',/Koblenz-Nord/,/AK Koblenz/,/A61.*Koblenz-Metternich/]
   ]){
     const row=data.roads.find(r=>r[0]===id);
     const ev=s.setEvent({id,edgeId:id,offsetM:150,lengthM:5,kind:'closure',

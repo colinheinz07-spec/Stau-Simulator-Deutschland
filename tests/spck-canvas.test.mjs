@@ -125,7 +125,7 @@ test("SPCK Canvas boots from old OSM geometry without internet or Leaflet",async
   const refPoint=window.STAU_LEGACY_GEOMETRY.roads[0][4][0];
   const merc=p=>[(p[1]+180)*256/360,
     (1-Math.log(Math.tan(Math.PI/4+p[0]*Math.PI/360))/Math.PI)*128];
-  const sw=merc([50.15,6.80]),ne=merc([51.06,8.21]);
+  const sw=merc([49.97,6.64]),ne=merc([51.17,8.78]);
   const z=Math.log2(Math.min(348/Math.abs(sw[0]-ne[0]),624/Math.abs(sw[1]-ne[1])));
   const mid=[(sw[0]+ne[0])/2,(sw[1]+ne[1])/2],p=merc(refPoint);
   const click={pointerId:1,clientX:195+(p[0]-mid[0])*2**z,

@@ -944,7 +944,9 @@ function createLegacyTrafficScenario(data){
     const arrivals=rampMainlineArrivals(edge);
     let realDestinations=arrivals.map(x=>x.road).filter(target=>
       target.kind==="mainline"&&target.ref&&(hasContinuousMainline(target)||
-        /^(A1|A57|A565|A61|A571|A573)$/.test(target.ref)&&
+        // The merge may be just before the map ends. A verified public
+        // origin can still feed a long, connected motorway in that case.
+        (mappedLocalBoundaries.has(edge.from)||/^(A1|A57|A565|A61|A571|A573)$/.test(target.ref))&&
         (corridorLengths.get(directedCorridorIds.get(target.index))||0)>=1500));
     if(!realDestinations.length)continue;
     // OSM motorway_link may lack a ref even when its real directed merge
@@ -3392,14 +3394,16 @@ function createLegacyTrafficScenario(data){
     if(wideDecisionCache.has(source.index))return wideDecisionCache.get(source.index);
     let best=null;
     for(const {route,road,metre} of options){
-      const delay=observedPlanDelay(road,metre,route),willing=wideDiversionShare(delay);
+      // A remote queue beyond a freely reachable exit must not drain
+      // the boundary or local origins. Only a queue reaching this leg
+      // can trigger a choice here. Compare costs over the whole route.
+      const willing=wideDiversionShare(localDecisionDelay(road,metre));
       if(!willing||!wideRouteOpen(route))continue;
+      const delay=observedPlanDelay(road,metre,route);
       const durationS=wideTravelSeconds(source,route,true);
       const waiting=Math.max(0,(wideBookings.get(route.id)||0)-elapsed)/60;
       const cost=durationS/60+waiting+returnWaitMinutes(route.reentry.index);
       if(cost+30>=delay||mappedBypassMinutes(source,route)<=cost+5)continue;
-      // Not every arrival is a long-distance trip. Existing local trips
-      // and drivers preferring the original road remain represented.
       const fraction=willing;
       if(best&&best.saving>=delay-cost)continue;
       best={fraction,saving:delay-cost,plan:{terminal:source.index,

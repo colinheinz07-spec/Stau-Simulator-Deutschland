@@ -3,7 +3,7 @@
 "use strict";
 self.window=self;
 const version=self.location?.search||"";
-importScripts("./legacy-geometry.js","./event-schedule.js","./data/bast-profiles.js"+version,
+importScripts("./legacy-geometry.js"+version,"./event-schedule.js","./data/bast-profiles.js"+version,
   "./traffic-reference.js"+version);
 // The same signed route catalogue is used in the worker and browser.
 self.document={createElement:()=>({}),head:{append(script){

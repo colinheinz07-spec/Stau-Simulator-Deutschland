@@ -50,14 +50,14 @@ function close(s,data,id){
   return s.setEvent({id,edgeId:id,kind:"closure",offsetM:150,lengthM:5,
     closedLanes:Array.from({length:road[3]},(_,i)=>i),speedKmh:0,hasShoulder:false,shoulder:"normal"});
 }
-test("A48 closure detours use Bendorf and Koblenz-Nord in both directions, and the mapped A61 at Plaidt",async()=>{
+test("A48 closure detours use Bendorf and Koblenz-Nord in both directions, and the closer A61 return at Koblenz-Metternich",async()=>{
   const {s,data}=await scenario();
   for(const [id,destination] of [
     ["A48-3991660",/Bendorf/],
     ["A48-348130010",/Koblenz-Nord/],
     ["A48-224110328",/Bendorf/],
     ["A48-24351899",/Koblenz-Nord/],
-    ["A48-489943812",/A61.*Plaidt/]
+    ["A48-489943812",/A61.*Koblenz-Metternich/]
   ]){
     close(s,data,id);
     assert.ok(s.detourDestinations(id).some(name=>destination.test(name)),id);

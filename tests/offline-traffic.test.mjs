@@ -996,9 +996,16 @@ test("A3 Heumar–Köln-Ost closes the A59 exactly from AD Porz, including the w
     "vehicles already inside the closed A59 suffix evacuate through the closed A3");
   assert.ok(sim.closureAccessPoints().some(p=>p.edgeId==="extra-a59-koeln"&&
     Math.abs(p.offsetM-a59[0].fromM)<1),"access sign at the true Porz gate");
-  for(const id of ["extra-heumar-132624422","extra-heumar-208913379",
-    "extra-heumar-753544621"])
-    assert.ok(sim.closureBands(id).length,"closed Köln-Ost exit including small fragments: "+id);
+  // Both arms now reach actual A4 carriageways at the downstream
+  // interchange. They remain open for vehicles clearing the closed A3.
+  for(const [id,target] of [
+    ["extra-heumar-132624422","A4-28577893"],
+    ["extra-heumar-208913379","A4-219205207"],
+    ["extra-heumar-753544621","A4-28577893"]
+  ]){
+    assert.equal(sim.directedPathInfo(id,target)?.motorways.join(","),"A4",id);
+    assert.equal(sim.closureBands(id).length,0,"open Köln-Ost transfer: "+id);
+  }
   for(const id of ["extra-heumar-132624449","extra-heumar-132614508",
     "extra-a4-aachen"])
     assert.equal(sim.closureBands(id).length,0,"open shared/opposite transfer stays available: "+id);

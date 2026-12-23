@@ -75,3 +75,40 @@ test("A3 Lohmar closure has genuine A59 motorway bypasses in both directions",as
   assert.ok(s.validatedMotorwayBypasses("south").some(x=>x.motorways.join(",")==="A59,A560,A3"));
   assert.ok(Math.abs(s.totals().conservationResidual)<1e-6);
 });
+
+test("A five-hour remote delay cannot consume a free motorway origin",async()=>{
+  const w=await engine(),s=w.createLegacyTrafficScenario({roads:[
+    ["origin","mainline","A3",3,[[50,7],[50,7.04],[50,7.1]],"",21],
+    ["approach","mainline","A3",3,[[50,7.1],[50,8.80],[50,8.825],[50,8.85],[50,8.875],[50,8.90]],"",1],
+    ["closed","mainline","A3",3,[[50,8.90],[50,8.92]],"",2],
+    ["after","mainline","A3",3,[[50,8.92],[50,8.93],[50,8.96]],"",3],
+    ["near","ramp","A3",1,[[50,7.04],[50.006,7.04]],"AS 0 · Abfahrt",9],
+    ["early","ramp","A3",1,[[50,8.825],[50.006,8.825]],"AS 1 · Abfahrt",4],
+    ["middle","ramp","A3",1,[[50,8.85],[50.006,8.85]],"AS 2 · Abfahrt",5],
+    ["last","ramp","A3",1,[[50,8.875],[50.006,8.875]],"AS 3 · Abfahrt",6],
+    ["return","ramp","A3",1,[[50.006,8.93],[50,8.93]],"AS 4 · Auffahrt",7]
+  ],wideCorridors:[{id:"wide",ref:"A3",label:"Alternative motorway",reentryId:"return",
+    targetId:"after",via:[[50.1,8.1]],capacityVph:1800}]});
+  s.setSimulationStart(Date.parse("2026-11-13T15:00:00Z"));
+  s.setDemandPercent(65);s.warmStart();
+  s.setEvent({id:"full",edgeId:"closed",kind:"accident",offsetM:400,lengthM:200,closedLanes:[0,1,2],speedKmh:0});
+  assert.equal(s.wideDetourRoutes("full")[0]?.id,"wide");
+  let remote=false,spillback=false;
+  for(let i=0;i<120;i++){
+    s.advance(12);
+    const total=s.routingDelayAhead("origin",0,Infinity);
+    const local=s.localRoutingDecisionDelay("origin",0);
+    const source=s.edgeActivity("origin");
+    if(total>=300&&local<45){
+      remote=true;
+      assert.equal(source.localSourceDetourFraction,0);
+      assert.ok(source.enteredVph>1500);
+    }
+    if(total>=300&&local>=45&&local<120&&source.localSourceDetourFraction>0){
+      assert.ok(source.localSourceDetourFraction<.5);
+      spillback=true;
+    }
+  }
+  assert.ok(remote&&spillback,"test both a free approach and actual spillback");
+  assert.ok(Math.abs(s.totals().conservationResidual)<1e-6);
+});

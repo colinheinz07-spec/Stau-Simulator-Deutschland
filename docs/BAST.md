@@ -4,7 +4,7 @@
 
 Ein Tipp auf eine Hauptfahrbahn öffnet die Streckendetails. Unter **Verkehr im Jahresmittel** steht der durchschnittliche tägliche Verkehr (DTV) in beiden Fahrtrichtungen zusammen. Daneben zeigt die App den Anteil in der gewählten Fahrtrichtung und den Schwerverkehrsanteil am Querschnitt. Der aktuell simulierte Verkehrsfluss und die aufnehmbare Fahrzeugmenge sind dagegen Stundenwerte in Kfz/h.
 
-Die Standardkarte enthält 1.916 Hauptfahrbahnabschnitte auf 14 Autobahnen. Der bundesweite Datenbestand kann auch weitere Kartenausschnitte versorgen. Eine Zählstelle erweitert das befahrbare Straßennetz nicht.
+Die Standardkarte enthält 3.394 Hauptfahrbahnabschnitte auf 21 Autobahnen (Version 0.10.52). Der bundesweite Datenbestand kann auch weitere Kartenausschnitte versorgen. Eine Zählstelle erweitert das befahrbare Straßennetz nicht.
 
 ## Quellen und Bearbeitung
 

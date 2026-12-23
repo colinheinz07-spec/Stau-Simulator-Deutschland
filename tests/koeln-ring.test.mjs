@@ -17,8 +17,8 @@ test('Cologne ring: A1 continuously linked from Cologne-West to Leverkusen; A57/
     assert.ok(roads.length>=15,ref);
     for(const r of roads){assert.ok(s.reachable(r[0]),r[0]);assert.equal(s.edgeActivity(r[0]).capacityVph,r[3]*1800);}
     const sources=s.sourceProfiles().filter(p=>p.ref===ref&&p.kind==='mainline'&&(ref!=='A59'||/Düsseldorf|Leverkusen/.test(p.name)));
-    // The west extension feeds A1 Dortmund directly from A61 Nord.
-    assert.equal(sources.length,ref==='A1'&&data.westRingAudit?1:2,ref);
+    // A1 now has an independent approach from Blankenheim.
+    assert.equal(sources.length,2,ref);
     if(ref==='A1'&&data.westRingAudit)
       assert.ok(s.directedPathInfo('A61-55751508','extra-a1-dortmund'));
     assert.ok(sources.every(p=>p.peakVph>0));

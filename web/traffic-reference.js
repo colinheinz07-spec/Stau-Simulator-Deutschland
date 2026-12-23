@@ -275,7 +275,8 @@ function motorwayDirection(ref,points,name=""){
   const first=points[0],last=points.at(-1),dy=last[0]-first[0],dx=last[1]-first[1];
   const route=(String(name).split("→").at(-1)||"").toLowerCase();
   if(ref==="A3")return /frankfurt|wiesbaden/.test(route)?"A3-frankfurt":
-    /köln|koeln/.test(route)?"A3-koeln":dy>=0?"A3-koeln":"A3-frankfurt";
+    /köln|koeln/.test(route)?"A3-koeln":
+    first[1]>8.39&&last[1]>8.39?(dx<0?"A3-koeln":"A3-frankfurt"):dy>=0?"A3-koeln":"A3-frankfurt";
   if(ref==="A48")return /dernbach/.test(route)?"A48-dernbach":
     /koblenz/.test(route)?"A48-koblenz":dx>=0?"A48-dernbach":"A48-koblenz";
   if(ref==="A59"&&first[0]>51)return /düsseldorf|duesseldorf/.test(route)||!route&&dy>0?"extra-a59-duesseldorf":"extra-a59-leverkusen";
@@ -304,15 +305,28 @@ function motorwayDirection(ref,points,name=""){
 // The axis landmarks are the junction positions of the imported network;
 // regional onward destinations are navigation labels, not claimed sign text.
 const DESTINATION_AXES=[
-  {ref:"A3",points:[[50.051,8.392],[50.146,8.326],[50.210,8.251],[50.298,8.237],[50.385,8.083],[50.402,8.064],[50.413,7.941],[50.446,7.828],[50.466,7.764],[50.535,7.597],[50.567,7.521],[50.604,7.430],[50.649,7.331],[50.690,7.271],[50.778,7.242],[50.821,7.208],[50.886,7.180],[50.920,7.074],[50.9462625,7.0392933],[50.984,7.016],[51.021,7.012],[51.038,7.009]],
+  {ref:"A3",points:[[50.066,8.76],[50.065,8.725],[50.058,8.65],[50.052,8.603],[50.046,8.543],[50.03,8.503],[50.029,8.463],[50.048,8.396],[50.056,8.388]],
+    initial:["Wiesbaden","Würzburg"],changes:{3:["Wiesbaden","Offenbach"]},route:["Offenbach","Wiesbaden"],axis:"W"},
+  {ref:"A1",points:[[50.466,6.697],[50.528,6.671],[50.572,6.685],[50.646,6.722],[50.674,6.737],[50.75,6.81],[50.77,6.825],[50.81,6.789],[50.85,6.803],[50.926,6.845]],
+    initial:["Köln","Blankenheim"],changes:{4:["Köln","Euskirchen"]},route:["Blankenheim","Köln"]},
+  {ref:"A66",points:[[50.051,8.28],[50.05,8.297],[50.056,8.388],[50.055,8.433],[50.08,8.485],[50.094,8.483],[50.114,8.53],[50.128,8.576],[50.132,8.61]],
+    initial:["Frankfurt","Wiesbaden"],changes:{},axis:"O"},
+  {ref:"A553",points:[[50.764,6.82],[50.77,6.825],[50.796,6.87],[50.803,6.905],[50.828,6.933],[50.847,6.921]],
+    initial:["Brühl","Bliesheim"],changes:{},axis:"N"},
+  {ref:"A542",points:[[51.09,6.945],[51.108,6.974],[51.114,6.988]],initial:["Langenfeld","Monheim"],changes:{},axis:"O"},
+  {ref:"A5",points:[[50.01,8.595],[50.052,8.603],[50.08,8.617],[50.11,8.602],[50.133,8.59],[50.15,8.6]],initial:["Kassel","Darmstadt"],changes:{},axis:"N"},
+  {ref:"A648",points:[[50.126,8.561],[50.121,8.583],[50.11,8.602],[50.115,8.63]],initial:["Frankfurt","Eschborn"],changes:{},axis:"O"},
+  {ref:"A661",points:[[50.037,8.714],[50.065,8.725],[50.098,8.741]],initial:["Offenbach","Darmstadt"],changes:{},axis:"N"},
+  {ref:"A67",points:[[49.993,8.47],[50.022,8.497],[50.03,8.503]],initial:["Mönchhof","Darmstadt"],changes:{},axis:"N"},
+  {ref:"A3",points:[[50.051,8.392],[50.146,8.326],[50.210,8.251],[50.298,8.237],[50.385,8.083],[50.402,8.064],[50.413,7.941],[50.446,7.828],[50.466,7.764],[50.535,7.597],[50.567,7.521],[50.604,7.430],[50.649,7.331],[50.690,7.271],[50.778,7.242],[50.821,7.208],[50.886,7.180],[50.920,7.074],[50.9462625,7.0392933],[50.984,7.016],[51.021,7.012],[51.038,7.009],[51.057,6.992],[51.09,6.989],[51.113,6.987],[51.129,6.975]],
     initial:["Limburg","Frankfurt"],changes:{4:["Limburg","Limburg"],5:["Köln","Limburg"],17:["Köln","Köln"],18:["Düsseldorf","Köln"]}},
   {ref:"A48",points:[[50.3556,7.4794],[50.3888,7.5403],[50.4139,7.5810],[50.4439,7.6646],[50.4556,7.7495]],
     initial:["Koblenz","Trier"],changes:{0:["Koblenz","Koblenz"],1:["Neuwied","Koblenz"],2:["Montabaur","Koblenz"]}},
-  {ref:"A61",points:[[50.5896176,7.0395749],[50.5755,7.1130],[50.5263,7.1888],[50.4729,7.2277],[50.4102,7.2366],[50.3852,7.2742],[50.3917,7.3560],[50.3787,7.3875],[50.3552877,7.4895745],[50.35035,7.49628]],
+  {ref:"A61",points:[[50.5896176,7.0395749],[50.5755,7.1130],[50.5263,7.1888],[50.4729,7.2277],[50.4102,7.2366],[50.3852,7.2742],[50.3917,7.3560],[50.3787,7.3875],[50.3552877,7.4895745],[50.35035,7.49628],[50.338,7.505],[50.301,7.486],[50.241,7.514],[50.215,7.553],[50.159,7.594],[50.117,7.602],[50.075,7.624],[49.996,7.69]],
     initial:["Koblenz","Köln"],changes:{0:["Koblenz","Bonn"],8:["Rheinböllen","Koblenz"]}},
-  {ref:"A4",points:[[50.925833,6.845278],[50.8961,6.9144],[50.891,6.92655],[50.88552,6.9683],[50.902,6.996],[50.9176,7.0319],[50.9206,7.0498],[50.9462625,7.0392933]],
+  {ref:"A4",points:[[50.925833,6.845278],[50.8961,6.9144],[50.891,6.92655],[50.88552,6.9683],[50.902,6.996],[50.9176,7.0319],[50.9206,7.0498],[50.951,7.037],[50.95,7.065],[50.947,7.102],[50.955,7.172],[50.947,7.221],[50.945,7.303],[50.962,7.331]],
     initial:["Köln","Aachen"],changes:{0:["Köln","Köln"],6:["Olpe","Köln"]}},
-  {ref:"A1",points:[[50.925833,6.845278],[50.9354,6.8493],[50.9804,6.8523],[50.9996,6.8976],[51.0280,6.9489],[51.0370,6.9654],[51.0393643,7.0005214]],
+  {ref:"A1",points:[[50.925833,6.845278],[50.9354,6.8493],[50.9804,6.8523],[50.9996,6.8976],[51.0280,6.9489],[51.0370,6.9654],[51.0393643,7.0005214],[51.045,7.018],[51.085,7.132],[51.134,7.189]],
     initial:["Köln","Euskirchen"],changes:{0:["Köln","Köln"],3:["Leverkusen","Köln"],6:["Dortmund","Leverkusen"]}},
   {ref:"A59",points:[[50.7231,7.1568],[50.7476,7.1422],[50.7594,7.1386],[50.7894,7.1499],[50.8080,7.1342],[50.8168,7.1142],[50.8437,7.0966],[50.8818,7.0945],[50.9044,7.0725],[50.9285,7.0557]],
     initial:["Bonn","Königswinter"],changes:{0:["Bonn","Bonn"],2:["Köln","Bonn"]}},
@@ -349,6 +363,8 @@ function navigationPosition(ref,point,travelPoints){
   let chosen=null;
   for(const axis of DESTINATION_AXES){
     if(axis.ref!==ref)continue;
+    if(ref==="A3"&&(point[1]>8.395)!==(axis.axis==="W"))continue;
+    if(ref==="A1"&&(point[0]<50.9258)!==Boolean(axis.route))continue;
     const at=navigationProject(axis,point);
     if(at&&(!chosen||at.error<chosen.at.error))chosen={axis,at};
   }
@@ -375,8 +391,8 @@ function navigationRoute(ref,point,travelPoints){
   const position=navigationPosition(ref,point,travelPoints);
   if(!position)return undefined;
   const {axis,at,forward}=position,s=at.station;
-  let pair;
-  switch(ref){
+  let pair=axis.route;
+  if(!pair)switch(ref){
     case "A3": pair=s>=18?["Köln","Oberhausen"]:["Frankfurt","Köln"];break;
     case "A61": pair=s>=8?["Koblenz","Rheinböllen"]:["Mönchengladbach","Koblenz"];break;
     case "A48": pair=s>=0?["Koblenz","Montabaur"]:["Trier","Koblenz"];break;
@@ -391,7 +407,7 @@ function navigationRoute(ref,point,travelPoints){
     case "A565": pair=["Bonn","Meckenheim"];break;
     case "A571": pair=["Bad Neuenahr-Ahrweiler","Sinzig"];break;
     case "A573": pair=["Remagen","Bad Neuenahr-Ahrweiler"];break;
-    default:return undefined;
+    default:pair=[axis.initial[1],axis.initial[0]];
   }
   return {origin:pair[forward?0:1],destination:pair[forward?1:0]};
 }
@@ -499,7 +515,7 @@ const spurDtv={A571:16000,A573:22500};
 const regionalAxis={A1:"N",A3:"N",A4:"O",A48:"O",A57:"N",A59:"N",A61:"S",
   A555:"N",A559:"N",A560:"O",A562:"O",A565:"S",A571:"N",A573:"S"};
 function directionIndex(station,position,ref,travel){
-  const axis=regionalAxis[ref];
+  const axis=position?.axis.axis??regionalAxis[ref];
   if(position&&axis&&("NS".includes(axis)==="NS".includes(station.first)))
     return (axis===station.first)===position.forward?0:1;
   const a=travel[0],b=travel.at(-1);
