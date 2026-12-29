@@ -1212,6 +1212,15 @@ function createLegacyTrafficScenario(data){
   const closureDiversionForks=new Set();let closureForkEpoch=-1;
   const diversionDecisions=new Map(),localDecisionReports=new Map(),voluntaryWaitingCells=new Set();
   let routingSnapshotRevision=0;
+  function currentDetours(){
+    const groups=new Map();
+    for(const trip of detourTrips){
+      const from=edges[trip.origin],to=edges[trip.reentry];
+      const label=trip.wide?.label||[from,to].map(r=>junctionLabel(r)||r.ref).join(" → ");
+      groups.set(label,(groups.get(label)||0)+trip.vehicles);
+    }
+    return [...groups].sort((a,b)=>b[1]-a[1]);
+  }
   function totals(){
     let inside=0,backlog=0;
     for(const edge of edges){
@@ -1222,7 +1231,7 @@ function createLegacyTrafficScenario(data){
     return {simSeconds:elapsed,initialVehicles,
       generatedVehicles:generated,exitedVehicles:exited,
       vehiclesOnNetwork:inside,waitingOutsideSources:backlog,
-      vehiclesOnDetours:outsideVehicles,detouredVehicles,returnedVehicles,
+      vehiclesOnDetours:outsideVehicles,detourFlows:currentDetours(),detouredVehicles,returnedVehicles,
       conservationResidual:Math.abs(residual)<1e-7?0:residual,
       sources:sources.length,edges:edges.length,excludedRest,
       motorwaySourceComponents:sourceComponents,unservedMotorwayComponents:unservedComponents};
@@ -2040,7 +2049,7 @@ function createLegacyTrafficScenario(data){
         const congested=count>=Math.min(observedFloor,Math.max(.15,physicalStorage*.07))&&
           (fraction>.30||physicalOccupancy>.22&&measured<=45||
             physicalOccupancy>.12&&measured<=15);
-        const color=congested?colourForSpeed(measured):"free";
+        const color=congested&&(weatherFactor===1||measured<edge.freeKmh*.85)?colourForSpeed(measured):"free";
         if(color!=="free"){
           // Evacuating/trapped stock still exists physically, but the
           // closed part has no publicly traversable queue or travel ETA.
@@ -2193,6 +2202,7 @@ function createLegacyTrafficScenario(data){
       const nominal=lanesAt(road,k)*laneRateAt(road,k);
       const through=throughOccupancy(road,k);
       const branchCount=Math.max(0,road.stock[k]-through.count);
+      g.exitBacklog=isExit;
       const separateExit=isExit&&branchCount>.1&&road.branchExposure[k]>.1;
       const observed=separateExit?road.branchMovement[k]*1000/effectiveLength:road.cellThroughVph[k];
       const reference=separateExit?Math.max(300,nominal*(1-through.storage/Math.max(.001,storageAt(road,k)))):nominal;
@@ -2522,6 +2532,17 @@ function createLegacyTrafficScenario(data){
       shoulder:"normal",hasShoulder:false,offsetM:0,
       lengthM:Math.max(1,Math.round(edge.lengthM)),
       speedKmh:modeValue==="closure"||!open?0:open===1?40:60,schedule:null});
+  }
+  // Scenario assumptions for speed (mainline/ramp) and service headways.
+  const climates=new Map([["dry",[120,75,1]],["rain",[95,60,.88]],
+    ["snow",[70,45,.72]],["heavySnow",[45,30,.52]]]);
+  let weatherFactor=1;
+  function setWeather(key){
+    if(!climates.has(key))throw Error("Unbekanntes Wetter");
+    const [main,ramp,factor]=climates.get(key);
+    weatherFactor=factor;
+    for(const edge of edges)edge.freeKmh=edge.kind==="ramp"?ramp:main;
+    recomputeSpeeds();
   }
   function setDemandPercent(pct){
     if(!finite(Number(pct))||Number(pct)>200)throw Error("Verkehrslast muss 0–200 % sein");
@@ -4589,8 +4610,7 @@ function createLegacyTrafficScenario(data){
       }
       // The last tiny OSM Way can curve opposite to the actual motorway
       // direction. A real, named return ramp gives the intended direction.
-      const routeKey=endEdge.ref+":"+traffic.motorwayDirection(endEdge.ref,
-        rowById.get(endEdge.id)[4],candidates[0].ramp.name);
+      const routeKey=endEdge.ref+":"+directedCorridorIds.get(endEdge.index);
       // A feeder whose intended motorway transfer is closed may still
       // have an open transfer toward a public-road exit. Discover this
       // from directed turns for ANY interchange; no named-road exceptions.
@@ -4736,7 +4756,7 @@ function createLegacyTrafficScenario(data){
           // A3 incident, even if the full graph contains a long loop via
           // an interchange. Do not let a short unrelated queue steal the
           // plan for the actual direction of travel.
-          if(!fullClosure&&main.ref===endEdge.ref&&
+          if(main.ref===endEdge.ref&&
             directedCorridorIds.get(main.index)!==directedCorridorIds.get(endEdge.index))continue;
           const affected=fullClosure?
             (approach.get(main.id)??-1)>=turn.fromM-.05&&
@@ -4752,7 +4772,9 @@ function createLegacyTrafficScenario(data){
             const successors=ramp.links.map(link=>edges[link.to]);
             if(!successors.length&&boundaryExit[ramp.index]&&
               !/\b(?:AK|AD|Autobahnkreuz|Autobahndreieck)\b/i.test(ramp.name)){
-              const ordered=signedReturnCandidates(ramp,candidates);
+              const ordered=signedReturnCandidates(ramp,candidates.filter(c=>
+                !/\bAS\b/.test(junctionLabel(ramp))||junctionLabel(c.ramp)!==junctionLabel(ramp)));
+              if(!ordered.length)continue;
               const weights=destinationWeights(ordered.length);
               const entries=ordered.map((candidate,i)=>({
                 reentry:candidate.ramp.index,
@@ -5256,8 +5278,9 @@ function createLegacyTrafficScenario(data){
       const cost=e=>e.durationS/60+returnWaitMinutes(e.reentry)+(signedFlow?.estimate(matchEntry(e),elapsed)||0)/60+
         // Compare at the same downstream point on the original motorway.
         Math.max(0,commonDistance-e.distanceM)*.06/100;
-      const isOpen=e=>edges[e.reentry].externalDetourDestination||!(activeEffects.get(edges[e.reentry].id)||NO_EFFECTS)
-        .some(x=>x.event.kind==="closure");
+      const isOpen=e=>edges[e.reentry].externalDetourDestination||(
+        !(activeEffects.get(edges[e.reentry].id)||NO_EFFECTS).some(x=>x.event.kind==="closure")&&
+        entranceDiversionShare(edges[e.reentry])<1);
       let entry=isOpen(primary)?primary:choices.find(isOpen)||primary;
       for(const option of choices){
         if(!isOpen(option))continue;
@@ -5282,11 +5305,11 @@ function createLegacyTrafficScenario(data){
       const matched=matchEntry(entry);
       const signed=signedFlow?.book(matched,vehicles,departure,entry.durationS)||null;
       const readyAt=Math.ceil((signed?.readyAt??(departure+entry.durationS))/30)*30;
-      const key=entry.reentry+":"+readyAt+":"+primary.closureId+(wide?":"+wide.id:"")+(signed?":u:"+signed.signature:"");
+      const key=plan.terminal+":"+entry.reentry+":"+readyAt+":"+primary.closureId+(wide?":"+wide.id:"")+(signed?":u:"+signed.signature:"");
       const existing=detourBatchIndex.get(key);
       if(existing)existing.vehicles+=vehicles;
       else{
-        const trip={reentry:entry.reentry,readyAt,vehicles,key,closureId:primary.closureId,
+        const trip={origin:plan.terminal,reentry:entry.reentry,readyAt,vehicles,key,closureId:primary.closureId,
           durationS:entry.durationS,alternatives:choices,wide,signed};
         detourTrips.push(trip);detourBatchIndex.set(key,trip);
       }
@@ -5445,7 +5468,7 @@ function createLegacyTrafficScenario(data){
         // Lane loss and the low speed/headway limit constrain the SAME
         // service. Do not multiply both penalties again at a merge.
         const operatingFactor=Math.max(.82,state.capacityFactor*restartFactor*headway*(1-.025*edge.brakeMemory[k]));
-        const cap=open*Math.min(rampLimit,laneRateAt(edge,k)*Math.min(restriction,lowSpeed)*operatingFactor)*dt/3600;
+        const cap=weatherFactor*open*Math.min(rampLimit,laneRateAt(edge,k)*Math.min(restriction,lowSpeed)*operatingFactor)*dt/3600;
         // Dense cells cannot discharge at free-flow speed merely because
         // downstream room temporarily opens. Keep a nonzero restart speed
         // so a fully occupied cell can recover when its downstream opens.
@@ -5469,7 +5492,7 @@ function createLegacyTrafficScenario(data){
           (accident?(openIncident===1?.69:.79):
             worksite?(openIncident===1?.75:.90):.87):1;
         const transferCapacity=evacuating?
-          openIncident*laneRateAt(edge,k)*Math.min(incidentFactor,lowSpeed)*operatingFactor*dt/3600:cap;
+          weatherFactor*openIncident*laneRateAt(edge,k)*Math.min(incidentFactor,lowSpeed)*operatingFactor*dt/3600:cap;
         edge.cellCapacityVph[k]=cap*3600/dt;
         edge.cellMotion[k]=moving;
         s[k]=Math.min(stock[k],transferCapacity,stock[k]*moving);
@@ -6149,7 +6172,7 @@ function createLegacyTrafficScenario(data){
           trip.reentry=next.reentry;trip.durationS=next.durationS;
           // The completed signed itinerary is no longer this trip’s current route.
           trip.signed=null;
-          trip.key=trip.reentry+":"+trip.readyAt+":"+trip.closureId+(trip.wide?":"+trip.wide.id:"");
+          trip.key=trip.origin+":"+trip.reentry+":"+trip.readyAt+":"+trip.closureId+(trip.wide?":"+trip.wide.id:"");
           const existing=detourBatchIndex.get(trip.key);
           if(existing){existing.vehicles+=trip.vehicles;detourTrips.splice(i--,1);}
           else detourBatchIndex.set(trip.key,trip);
@@ -6204,7 +6227,7 @@ function createLegacyTrafficScenario(data){
         edge.backlog*additionalDiversionShare(edge.backlogWillingness,willingness):0;
       edge.backlogWillingness=willingness>0?Math.max(edge.backlogWillingness,willingness):0;
       if(diverted>0){
-        if(sourceDetour.plan)enqueueDetour(sourceDetour.plan,diverted,dt);
+        if(sourceDetour.plan)enqueueDetour({...sourceDetour.plan,terminal:edge.index},diverted,dt);
         else exited+=diverted; // outside the mapped motorway, no invented return
       }
       const available=edge.backlog+offered-diverted;
@@ -6484,7 +6507,7 @@ function createLegacyTrafficScenario(data){
   function speed(id){return byId.get(rampAliases.get(id)??id)?.speed??null;}
   function color(id){const edge=byId.get(rampAliases.get(id)??id);return edge?colourForSpeed(edge.speed):"free";}
   return {advance,step,refresh:()=>{recomputeSpeeds();return totals();},reset,warmStart,setMode,setEvent,removeEvent,listEvents,eventsOnRoad,visualBands,closureBands,
-    configureRandomEvents,setSimulationStart,clockMs,eventStatus,setDemandPercent,totals,speed,color,mode,
+    configureRandomEvents,setSimulationStart,clockMs,eventStatus,setWeather,setDemandPercent,totals,speed,color,mode,
     activeEvents,jamSummaries:()=>jamGroups,queueRoadInfo,sourceCount:()=>sources.length,edgeCount:()=>edges.length,
     edgeActivity,hasEdge:id=>byId.has(id),reachable:id=>reachable.has(id),reachableCount:()=>reachable.size,
     excludedTrapMovements:()=>excludedTrapMovements,

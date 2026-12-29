@@ -460,7 +460,7 @@ async function startLegacyCanvas(existingMap=null){
         length:(group.lengthM/1000).toLocaleString("de-DE",{minimumFractionDigits:1,maximumFractionDigits:1})+" km",
         delay:(group.delayEstimated||!Number.isFinite(group.delayMin)?"≈ ":"")+"+"+Math.max(1,Math.round(Number.isFinite(group.delayMin)?group.delayMin:group.lengthM*.06*(1/Math.max(.9,Number(group.meanKmh??group.worstKmh)||.9)-1/120)))+" min"};
       const title=(info.mapTitle||info.ref+(info.destination?" → "+info.destination:""))+" · "+(info.severity==="slow"?"Stockend":group.standstill===true?"Stillstand":"Stau");
-      const metrics=info.length+"  ·  "+(info.shortDelay??info.delay);
+      const metrics=info.length+"  ·  "+(info.shortDelay??info.delay)+(group.exitBacklog?" · Ausfahrt":"");
       context.font="700 12px system-ui,Arial,sans-serif";
       const w=Math.min(width-18,Math.max(114,context.measureText(metrics).width+19,
         context.measureText(title).width+19)),h=41;
@@ -955,6 +955,11 @@ async function startLegacyCanvas(existingMap=null){
     $("sim-clock").textContent=Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0");
     $("sim-vehicles").textContent=format(Math.round(stats.vehiclesOnNetwork));
     $("sim-outside").textContent=format(Math.round(stats.waitingOutsideSources));
+    if($("live-routes")&&$("route-flows")){
+      const flows=stats.detourFlows||[];
+      $("live-routes").hidden=!flows.length;
+      $("route-flows").textContent=flows.map(([label,n])=>label+" · "+(n<.5?"< 1":format(Math.round(n)))+" Kfz").join("\n");
+    }
     $("sim-detours").textContent=format(Math.round(stats.vehiclesOnDetours||0));
     $("map-status").textContent=workerFailure?"Berechnung angehalten: "+workerFailure+" · Seite neu laden":
       "Modell "+Math.floor(stats.simSeconds/60)+" min · "+format(Math.round(stats.vehiclesOnNetwork))+" Fz im Netz";
@@ -1057,6 +1062,10 @@ async function startLegacyCanvas(existingMap=null){
     $("random-events").addEventListener("change",configure);
     configure();
   }
+  $("sim-weather")?.addEventListener("change",event=>{
+    scenario.setWeather(event.target.value);
+    invalidateSnapshot();
+  });
   $("sim-demand").addEventListener("input",event=>{
     const pct=Number(event.target.value);
     scenario.setDemandPercent(pct);
