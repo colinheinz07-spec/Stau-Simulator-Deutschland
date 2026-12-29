@@ -3599,6 +3599,10 @@ function createLegacyTrafficScenario(data){
     const nominal=localAdmissionVph(edge);
     return Number.isFinite(nominal)?effectiveJunctionCapacity(edge,nominal,true):Infinity;
   }
+  // Southbound corridor estimates, not measured turn counts. The BASt
+  // directional daily total roughly halves between Euskirchen and Nettersheim.
+  // Assign trips at existing exits, leaving reverse traffic and inflows intact.
+  const eifelTurns=new Map([["110a",15],["110b",22],["111",20],["112",23],["113",24]]);
   // Each calibrated local exit percentage applies to the complete physical
   // exit movement, not to every parallel OSM branch of that exit.
   for(const main of edges)if(main.kind==="mainline")for(const links of main.linksFrom){
@@ -3606,7 +3610,11 @@ function createLegacyTrafficScenario(data){
     for(const turn of links){
       const terminal=localTerminal(edges[turn.to]);
       if(!terminal)continue;
-      const profile=traffic.junctionProfile(terminal.ref,terminal.name);
+      let profile=traffic.junctionProfile(terminal.ref,terminal.name);
+      if(main.ref==="A1"&&main.first[0]>rowById.get(main.id)[4].at(-1)[0]&&main.first[0]<50.78){
+        const ref=terminal.name.match(/\bAS\s+(\d+[ab]?)\b/)?.[1];
+        if(eifelTurns.has(ref))profile={road:"A1",ref,exitPercent:eifelTurns.get(ref)};
+      }
       if(!profile?.exitPercent)continue;
       const key=profile.road+":"+profile.ref;
       const group=groups.get(key)||{profile,turns:[]};
@@ -3640,6 +3648,20 @@ function createLegacyTrafficScenario(data){
     const next=main.next.find(t=>t.to===turn.to&&t.fromCell===turn.fromCell);
     if(next)next.weight=turn.weight;
   }
+  // Distribute ordinary transfer demand by outgoing lane count at
+  // motorway collector forks, preserving the total turning weight.
+  for(const ramp of edges)if(ramp.kind==="ramp")for(const turns of ramp.linksFrom){
+    if(turns.length<2||!turns.every(t=>edges[t.to].kind==="ramp"&&
+      rampMainlineArrivals(edges[t.to]).length))continue;
+    const width=turns.reduce((sum,t)=>sum+edges[t.to].lanes,0);
+    if(width!==ramp.lanes)continue;
+    const sum=turns.reduce((n,t)=>n+t.weight,0);
+    for(const t of turns){
+      t.weight=sum*edges[t.to].lanes/width;
+      const next=ramp.next.find(x=>x.to===t.to&&x.fromCell===t.fromCell);
+      if(next)next.weight=t.weight;
+    }
+  }
   // Actual exit-ramp storage, not a nominal motorway-sized cell for every
   // tiny OSM Way. Retain a two-tick numerical minimum on micro-connectors;
   // long ramps store more vehicles in direct proportion to physical length.
@@ -3647,6 +3669,9 @@ function createLegacyTrafficScenario(data){
     if(edge.kind!=="ramp")continue;
     const terminal=localTerminal(edge);
     if(!terminal||!/\bAS\b|Abfahrt/i.test(terminal.name))continue;
+    // A collector also serving motorway transfers needs room for its
+    // through batch. Do not size the whole connector as a local stop line.
+    if(rampMainlineArrivals(edge).length)continue;
     edge.jamPerCell=Math.max(130*edge.lanes*edge.cellLength/1000,
       2*(localDischargeVph(terminal)||700)*5/3600);
   }
