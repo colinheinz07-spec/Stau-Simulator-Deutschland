@@ -40,7 +40,7 @@ function prepareGeometry(data,scenario){
     }):null;
     return {id:row[0],kind:row[1],ref:row[2],lanes:row[3],normals,
       points:path,bbox:[minX,minY,maxX,maxY],meters,cumulative,
-      name:row[5],osm:row[6],shoulderTag:row[7]||null};
+      name:scenario.roadName?.(row[0])||row[5],osm:row[6],shoulderTag:row[7]||null};
   });
 }
 async function startLegacyCanvas(existingMap=null){
@@ -130,8 +130,8 @@ async function startLegacyCanvas(existingMap=null){
     }
     const nearby=data.junctions.filter(j=>j[0]===ref)
       .map(j=>({name:j[2],metres:distance(p,j[3])})).sort((a,b)=>a.metres-b.metres)[0];
-    return {ref,kind:row[1],direction,name:row[5],
-      location:row[5]||(nearby&&nearby.metres<14000?"bei "+nearby.name:"Autobahnabschnitt"),
+    return {ref,kind:row[1],direction,name:segment?.name||row[5],
+      location:segment?.name||row[5]||(nearby&&nearby.metres<14000?"bei "+nearby.name:"Autobahnabschnitt"),
       ...(modelInfo||{})};
   }
   function focusJam(id,offset){

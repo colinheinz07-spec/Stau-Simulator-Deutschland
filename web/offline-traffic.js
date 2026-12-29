@@ -8,11 +8,24 @@
 "use strict";
 const {Math,Number,Array,Object,Map,Set,String,Date,Float64Array}=globalThis;
 const R=6371000,rad=Math.PI/180;
-const REST=/\b(?:rastst[aä]tte|rastplatz|rastanlage|autohof|p\s*\+?\s*wc|pwc|service\s*area|rest\s*area)\b/i;
+const REST=/\b(?:rastst[aä]tte|rastplatz|rastanlage|rasthof|autobahnraststätte|autobahntankstelle|autohof|p\s*\+?\s*wc|pwc|service\s*area|rest\s*area)\b/i;
 // Legacy coordinate-only import assigned nearby AS names to service-road
 // stubs. They are not motorway junctions, even if labelled "Abfahrt".
 // Keep the through carriageways; omit these legacy OSM ways from graph AND map.
+// Verified service-only branches in the extended extract, including
+// approaches misleadingly labelled as adjacent public junctions.
 const LEGACY_SERVICE_WAYS=new Set([
+  21362516,22745067,22745071,22745072,22745074,108864266, // Ville / Peppenhoven
+  1328628051,1328628052,1346414557,1346908900, // Ville / Peppenhoven
+  21361532,21362193,153975219, // A1
+  384055832,519107060, // A66 Oberbach
+  457985842,457985843,457985844,473415737,473415743,512263098, // A4
+  512263099,512285578,512285579,512285580,512285581, // A4
+  753635707,753636414,753636415, // A553
+  29298467,32793353,38822365,80507327,379510132,379797400, // A61
+  384379763,388229260, // A61
+  4644373,8029953,23658616,24504878,319057518,383109244, // A66
+  696786066,696786068,733279567,733279568,733279569,733279570, // A66
   407503235,407503237,546687699,546687703, // Siegburg
   407502471,407502472,407502474,407502475, // Königsforst
   407505963,407505964,407505965,407505966, // Logebachtal
@@ -61,6 +74,18 @@ const BASELINE_FOUR_WAYS=new Set([
   439070855,126500247,992499195,992499194,133749600,281773993,281773987,
   499192035,335801530,335801529,558843797,558843793,29550391,133749601,
   499192037,992500497,298236763,133849780,992501240,992501239,
+]);
+// Local endpoints on shared interchange collectors. Only the terminal
+// turning onto a public road is an exit, never the entire AK/AD.
+const publicExitNames=new Map([
+  [41985009,"A3 AS 48 Raunheim"], // B 43 / Rüsselsheim
+  [4780562,"A3 AS 50 Flughafen / Hugo-Eckener-Ring"],
+  [20449443,"A3 AS 50 Flughafen / Hugo-Eckener-Ring"],
+  [419865349,"A3 AS 50 Flughafen / Hugo-Eckener-Ring"],
+  [1560214692,"A3 AS 50 Flughafen / Hugo-Eckener-Ring"],
+  [360348177,"A3 AS 52 Offenbach / B 459"],
+  [322957330,"A66 AS 13 Kriftel / B 40"],
+  [331679958,"A66 AS 13 Kriftel / B 40"]
 ]);
 const verifiedBaselineLanes=way=>BASELINE_FOUR_WAYS.has(way)?4:BASELINE_THREE_WAYS.has(way)?3:null;
 const isLegacyService=row=>row[1]==="ramp"&&(REST.test(row[5]||"")||
@@ -379,7 +404,7 @@ function createLegacyTrafficScenario(data){
     if(meters<0.2||byId.has(id))continue;
     const count=Math.max(1,Math.ceil(meters/230));
     const edge={
-      id,kind:row[1],ref:row[2],name:row[5]||"",lanes,
+      id,kind:row[1],ref:row[2],name:row[1]==="ramp"&&publicExitNames.has(row[6])?publicExitNames.get(row[6])+" · Abfahrt":row[5]||"",lanes,
       cellLanes:legacyLaneProfile(row,count,meters,data.junctions||[]),
       twoWay:row[8]==="two-way",osm:row[6],
        shoulderTag:row[7]||null,
@@ -4779,6 +4804,10 @@ function createLegacyTrafficScenario(data){
           // plan for the actual direction of travel.
           if(main.ref===endEdge.ref&&
             directedCorridorIds.get(main.index)!==directedCorridorIds.get(endEdge.index))continue;
+          // A fork already INSIDE this closure only evacuates existing
+          // traffic. Never offer it as a new detour past the reopening AS.
+          if(fullClosure&&obstacle.spans.some(span=>span.edgeId===main.id&&
+            turn.fromM>span.fromM+.05&&turn.fromM<=span.toM+.05))continue;
           const affected=fullClosure?
             (approach.get(main.id)??-1)>=turn.fromM-.05&&
               (closureDistanceAhead(main,turn.fromM,Infinity,obstacle.spec.id)!==Infinity||
@@ -4823,8 +4852,9 @@ function createLegacyTrafficScenario(data){
                 plan.kind===previous.kind&&(plan.kind==="closure"||plan.kind==="congestion")&&plan.durationS<previous.durationS)
                 routes.set(terminalKey,plan);
               routePlans.set(first.index,routes);
-            }else if(successors.length&&successors.every(x=>x.kind==="ramp")){
-              for(const next of successors)pending.push(next);
+            }else{
+              // Collectors may split into motorway and local destinations.
+              for(const next of successors)if(next.kind==="ramp")pending.push(next);
             }
           }
         }
@@ -6641,6 +6671,7 @@ function createLegacyTrafficScenario(data){
       const edge=byId.get(id);
       return edge?closureDistanceAhead(edge,offsetM,maxDistance):Infinity;
     },
+    roadName:id=>byId.get(id)?.name,
     sourceProfiles:()=>sources.map(edge=>({id:edge.id,ref:edge.ref,
       direction:edge.directionKey,peakVph:edge.referencePeakVph,
       reference:traffic.referenceInfo(edge.sourceProfile??edge.localProfiles?.[0]?.profile,clockMs()),

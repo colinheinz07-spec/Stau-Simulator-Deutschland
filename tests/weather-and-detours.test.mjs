@@ -30,7 +30,8 @@ test('A66 – gesperrter Abschnitt führt über eine andere Anschlussstelle zur�
    closedLanes:Array.from({length:lanes},(_,i)=>i),speedKmh:0,shoulder:'normal',hasShoulder:false});
  s.advance(48);
  const t=s.totals();
- assert.ok(t.detourFlows.some(([label,n])=>/Hattersheim-West → .*Zeilsheim/.test(label)&&n>0));
+ assert.ok(t.detourFlows.some(([label,n])=>/Kriftel .* → .*Zeilsheim/.test(label)&&n>0));
+ assert.ok(!t.detourFlows.some(([label])=>label.startsWith("A66 AS 14 Frankfurt-Zeilsheim →")));
  for(const [label] of t.detourFlows){
    const [exit,entry]=label.split(' → ');
    assert.notEqual(exit,entry);

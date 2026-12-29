@@ -48,3 +48,24 @@ test('Standardkarte verbindet die neuen Außenäste in beiden Richtungen',()=>{
     assert.equal(s.edgeActivity(id).source,false,'keine doppelte Einspeisung auf '+id);
   }
 });
+
+test('Mönchhof – Kelsterbach nutzt Raunheim statt Niedernhausen und keine Rastplätze',()=>{
+  const w={};
+  for(const file of ['data/bast-profiles','traffic-reference','legacy-geometry','offline-traffic'])
+    new Function('window',readFileSync('web/'+file+'.js','utf8'))(w);
+  const d=w.STAU_LEGACY_GEOMETRY,s=w.createLegacyTrafficScenario(d);
+  for(const way of [4644373,319057518,8029953,383109244,29298467,32793353,457985843,512285581,753635707,21361532]){
+    const r=d.roads.find(row=>row[6]===way);
+    assert.ok(r&&!s.hasEdge(r[0]),String(way));
+  }
+  s.setSimulationStart(Date.parse('2026-12-26T18:00:00+01:00'));
+  s.warmStart();
+  s.setEvent({id:'c',edgeId:'A3-23598758',offsetM:200,kind:'closure',lengthM:100,
+    closedLanes:[0,1,2],speedKmh:0,shoulder:'normal',hasShoulder:false});
+  for(let i=0;i<4;i++)s.advance(12);
+  const t=s.totals();
+  assert.ok(t.detourFlows.some(([label,n])=>label.startsWith('A3 AS 48 Raunheim → A3 AS 50')&&n>0));
+  assert.ok(!t.detourFlows.some(([label])=>label.includes('Niedernhausen')));
+  assert.equal(s.edgeActivity('extra-heumar-5200066').diversionDemandFraction,0);
+  assert.ok(Math.abs(t.conservationResidual)<1e-6);
+});
