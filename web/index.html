@@ -7,7 +7,7 @@
   <meta name="description" content="Stau-Simulator Deutschland – interaktive Autobahnkarte mit echten A3/A48-Fahrbahnen und Rampen.">
   <title>Stau-Simulator Deutschland | Karte</title>
   <link rel="preconnect" href="https://tile.openstreetmap.org">
-  <link rel="stylesheet" href="./styles.css?v=0.10.57">
+  <link rel="stylesheet" href="./styles.css?v=0.10.58">
 </head>
 <body>
   <div class="app-shell">
@@ -16,7 +16,7 @@
         <span class="brand-mark" aria-hidden="true">A</span>
         <div><strong>STAU SIMULATOR <span>DEUTSCHLAND</span></strong><small>Verkehrsmodell · Deutschland</small></div>
       </div>
-      <span class="version">VERSION <b>0.10.57</b></span>
+      <span class="version">VERSION <b>0.10.58</b></span>
     </header>
     <main class="workspace">
       <section class="map-command" aria-label="Simulation steuern">
@@ -73,6 +73,15 @@
               <option value="heavySnow">Starker Schneefall · 45 km/h</option>
             </select>
           </label>
+          <details id="truck-settings">
+            <summary>Lkw bei freiwilligen Umleitungen</summary>
+            <p>Eigene Modellregeln für beide Richtungen. Gleiche Uhrzeiten gelten ganztägig. Pflichtumleitungen bleiben möglich.</p>
+            <label class="field-label">Ausfahrt<select id="truck-exit"></select></label>
+            <label>Gesperrt von <input id="truck-start" type="time" value="06:00"></label>
+            <label>bis <input id="truck-end" type="time" value="09:00"></label>
+            <button type="button" id="truck-add">Zeitfenster hinzufügen</button>
+            <div id="truck-list"></div>
+          </details>
           <details id="random-events">
             <summary>Zufallsereignisse</summary>
             <label>Häufigkeit <select id="random-rate">
@@ -251,17 +260,17 @@
       </form>
     </div>
   </aside>
-  <script src="./legacy-geometry.js?v=0.10.57"></script>
+  <script src="./legacy-geometry.js?v=0.10.58"></script>
   <script src="./event-schedule.js"></script>
-  <script src="./data/bast-profiles.js?v=0.10.57"></script>
-  <script src="./traffic-reference.js?v=0.10.57"></script>
+  <script src="./data/bast-profiles.js?v=0.10.58"></script>
+  <script src="./traffic-reference.js?v=0.10.58"></script>
   <script src="./bedarfsumleitungen.js"></script>
   <script src="./bedarfsumleitungen-live.js"></script>
-  <script src="./offline-traffic.js?v=0.10.57"></script>
-  <script src="./offline-event-editor.js?v=0.10.57"></script>
-  <script src="./traffic-worker-client.js?v=0.10.57"></script>
-  <script src="./legacy-canvas.js?v=0.10.57"></script>
+  <script src="./offline-traffic.js?v=0.10.58"></script>
+  <script src="./offline-event-editor.js?v=0.10.58"></script>
+  <script src="./traffic-worker-client.js?v=0.10.58"></script>
+  <script src="./legacy-canvas.js?v=0.10.58"></script>
   <script src="./mobile-controls.js"></script>
-  <script src="./bootstrap.js?v=0.10.57"></script>
+  <script src="./bootstrap.js?v=0.10.58"></script>
 </body>
 </html>

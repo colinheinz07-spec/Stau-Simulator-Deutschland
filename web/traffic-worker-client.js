@@ -5,7 +5,7 @@
 function createWorkerTrafficScenario(local,onUpdate,onFailure,onProgress){
   if(typeof global.Worker!=="function")return null;
   let worker;
-  try{worker=new global.Worker("./traffic-worker.js?v=0.10.57");}catch(error){return null;}
+  try{worker=new global.Worker("./traffic-worker.js?v=0.10.58");}catch(error){return null;}
   let ready=false,failed=false,revision=0,snapshot=null,detail=null,selected=null,queue=[];
   let unsubscribeSigned;
   let running=false,progress=null;
@@ -99,7 +99,7 @@ function createWorkerTrafficScenario(local,onUpdate,onFailure,onProgress){
     speed:()=>null,
     refresh:()=>state.stats
   };
-  for(const method of ["setEvent","restoreEvent","removeEvent","setMode","reset","setSimulationStart","setDemandPercent","setWeather","configureRandomEvents"])
+  for(const method of ["setEvent","restoreEvent","removeEvent","setMode","reset","setSimulationStart","setDemandPercent","setWeather","setTruckWindows","configureRandomEvents"])
     api[method]=(...args)=>mutate(method,args);
   const signed=global.StauBedarfsumleitungen;
   let signedRevision=-1;

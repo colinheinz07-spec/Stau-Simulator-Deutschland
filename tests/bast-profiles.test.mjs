@@ -85,7 +85,11 @@ test("Gesamte Standardkarte – Quellen, lange Abschnitte, Baustelle, Sperrung u
   model.setSimulationStart(instant);
   const main=data.roads.filter(r=>r[1]==="mainline"&&model.hasEdge(r[0]));
   const sources=model.sourceProfiles();
-  assert.equal(sources.length,423);
+  assert.equal(sources.length,424);
+  const city=['A4-132624438','extra-heumar-132530906'];
+  assert.equal(city.reduce((n,id)=>n+model.edgeActivity(id).sourcePeakVph,0),2300);
+  for(const id of ['extra-heumar-132530906','extra-heumar-132624380','extra-heumar-202731874'])
+    assert.ok(model.reachable(id),id);
   assert.equal(sources.filter(s=>s.kind==="mainline").length,31);
   assert.ok(sources.every(s=>s.reference?.dtv>0&&s.peakVph>0&&Number.isFinite(s.peakVph)));
   assert.equal(main.length,3394);

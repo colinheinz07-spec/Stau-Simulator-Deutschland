@@ -1062,6 +1062,31 @@ async function startLegacyCanvas(existingMap=null){
     $("random-events").addEventListener("change",configure);
     configure();
   }
+  if($("truck-exit")){
+    const rules=[],select=$("truck-exit");
+    const names=data.roads.filter(r=>r[1]==="ramp"&&/\bAS\b.*· Abfahrt/.test(r[5])&&scenario.hasEdge(r[0]))
+      .map(r=>r[5].split(" · ")[0].trim());
+    for(const name of [...new Set(names)].sort((a,b)=>a.localeCompare(b,"de",{numeric:true})))
+      select.append(Object.assign(document.createElement("option"),{value:name,textContent:name}));
+    const refresh=()=>{
+      scenario.setTruckWindows(rules.map(({name,start,end})=>({name,start,end})));
+      $("truck-list").replaceChildren(...rules.map((r,i)=>{
+        const button=document.createElement("button");
+        button.type="button";
+        button.textContent=r.name+" · "+r.label+" entfernen";
+        button.onclick=()=>{rules.splice(i,1);refresh();};
+        return button;
+      }));
+      invalidateSnapshot();
+    };
+    $("truck-add").onclick=()=>{
+      const a=$("truck-start"),b=$("truck-end");
+      if(!select.value||!a.value||!b.value)return;
+      rules.push({name:select.value,start:a.valueAsNumber/3600000,end:b.valueAsNumber/3600000,
+        label:a.value===b.value?"ganztägig":a.value+"–"+b.value});
+      refresh();
+    };
+  }
   $("sim-weather")?.addEventListener("change",event=>{
     scenario.setWeather(event.target.value);
     invalidateSnapshot();

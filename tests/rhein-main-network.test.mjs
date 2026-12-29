@@ -69,3 +69,44 @@ test('Mönchhof – Kelsterbach nutzt Raunheim statt Niedernhausen und keine Ras
   assert.equal(s.edgeActivity('extra-heumar-5200066').diversionDemandFraction,0);
   assert.ok(Math.abs(t.conservationResidual)<1e-6);
 });
+
+test('Wiesbadener Kreuz – freie Anfahrt bis zur A66 bleibt bei Baustelle und Sperrung nutzbar',()=>{
+  const w={};
+  for(const file of ['data/bast-profiles','traffic-reference','legacy-geometry','offline-traffic'])
+    new Function('window',readFileSync('web/'+file+'.js','utf8'))(w);
+  const data=w.STAU_LEGACY_GEOMETRY;
+  data.roads=data.roads.filter(r=>r[4][0][1]>8.25);
+  const edgeId='A3-41773457',lanes=data.roads.find(r=>r[0]===edgeId)[3];
+  for(const kind of ['closure','roadworks']){
+    const s=w.createLegacyTrafficScenario(data);
+    s.setSimulationStart(Date.parse('2026-12-26T18:00:00+01:00'));
+    s.warmStart();
+    s.setEvent({id:'c',edgeId,offsetM:200,kind,lengthM:100,
+      closedLanes:kind==='closure'?Array.from({length:lanes},(_,i)=>i):[0,1],
+      speedKmh:kind==='closure'?0:20,shoulder:'normal',hasShoulder:false});
+    for(let i=0;i<(kind==='closure'?12:45);i++)s.advance(12);
+    const {detourFlows,conservationResidual}=s.totals();
+    assert.ok(Math.abs(conservationResidual)<1e-6);
+    assert.ok(detourFlows.some(([path,n])=>/Wallau.*Niedernhausen/.test(path)&&n>0),JSON.stringify(detourFlows));
+    assert.ok(!detourFlows.some(([path])=>/Frankfurt-Süd|Neu-Isenburg|Offenbach/.test(path)),JSON.stringify(detourFlows));
+  }
+});
+
+test('Raunheim Richtung Köln – A5, A648 und A66 vor einer weiträumigen Ortsumleitung',()=>{
+  const w={};
+  for(const file of ['data/bast-profiles','traffic-reference','legacy-geometry','offline-traffic'])
+    new Function('window',readFileSync('web/'+file+'.js','utf8'))(w);
+  const data=w.STAU_LEGACY_GEOMETRY;
+  data.roads=data.roads.filter(r=>r[4][0][1]>8.25);
+  const s=w.createLegacyTrafficScenario(data),edgeId='A3-25163632';
+  s.setSimulationStart(Date.parse('2026-12-26T18:00:00+01:00'));
+  s.warmStart();
+  s.setEvent({id:'c',edgeId,offsetM:200,kind:'closure',lengthM:100,
+    closedLanes:Array.from({length:data.roads.find(r=>r[0]===edgeId)[3]},(_,i)=>i),
+    speedKmh:0,shoulder:'normal',hasShoulder:false});
+  s.advance(12);
+  const path=s.validatedMotorwayBypasses('c').find(p=>p.motorways.join(',')==='A5,A648,A66,A3');
+  assert.ok(path);
+  assert.ok(s.detourRouteAccounting().some(r=>r.terminalEdgeId===path.targetEdgeId&&r.assigned>0&&Math.abs(r.residual)<1e-6));
+  assert.ok(!s.totals().detourFlows.some(([label])=>/Frankfurt-Süd|Offenbach/.test(label)));
+});
