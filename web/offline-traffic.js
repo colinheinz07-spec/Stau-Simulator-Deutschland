@@ -2049,7 +2049,13 @@ function createLegacyTrafficScenario(data){
         const congested=count>=Math.min(observedFloor,Math.max(.15,physicalStorage*.07))&&
           (fraction>.30||physicalOccupancy>.22&&measured<=45||
             physicalOccupancy>.12&&measured<=15);
-        const color=congested&&(weatherFactor===1||measured<edge.freeKmh*.85)?colourForSpeed(measured):"free";
+        // Moving snow traffic is visible even without a standing queue.
+        // Keep weather-only stretches out of queue lengths and diversion delays.
+        const queue=congested&&(weatherFactor===1||measured<edge.freeKmh*.85);
+        const weatherOnly=!queue&&snowLevel>0&&edge.kind==="mainline"&&
+          count>=.8&&fraction>=.045&&measured<=65&&measured>10;
+        const color=queue||weatherOnly?
+          (snowLevel>0&&measured>30&&measured<=30+5*snowLevel?"jam":colourForSpeed(measured)):"free";
         if(color!=="free"){
           // Evacuating/trapped stock still exists physically, but the
           // closed part has no publicly traversable queue or travel ETA.
@@ -2063,7 +2069,7 @@ function createLegacyTrafficScenario(data){
            // Display-only projection; no artificial vehicle movement.
            const displayExtraMin=measured<1?length*.06/Math.max(.9,measured)-travel:0;
           const previous=bands.at(-1);
-          if(previous&&previous.color===color&&Math.abs(previous.toM-lo)<.001){
+          if(previous&&previous.color===color&&previous.weatherOnly===weatherOnly&&Math.abs(previous.toM-lo)<.001){
             const oldLength=previous.toM-previous.fromM;
             previous.travelMin+=travel;
             previous.displayExtraMin+=displayExtraMin;
@@ -2072,7 +2078,7 @@ function createLegacyTrafficScenario(data){
             previous.worstKmh=Math.min(previous.worstKmh,measured);
             previous.delayLowerBound ||= measured<1;
             previous.stoppedM+=(measured<=.1&&edge.zeroFlowAge[k]>=60?length:0);
-          }else bands.push({fromM:lo,toM:hi,color,speedKmh:Math.max(1,measured),
+          }else bands.push({fromM:lo,toM:hi,color,weatherOnly,speedKmh:Math.max(1,measured),
             worstKmh:measured,travelMin:travel,displayExtraMin,delayLowerBound:measured<1,stoppedM:measured<=.1&&edge.zeroFlowAge[k]>=60?length:0});
           }
         }
@@ -2130,6 +2136,7 @@ function createLegacyTrafficScenario(data){
     for(const edge of edges){
       const local=[];
       for(const band of edge.visualBands){
+        if(band.weatherOnly)continue;
         const m=band.toM-band.fromM;
         const travelMin=band.travelMin??m/1000*60/Math.max(1,band.speedKmh);
         const freeMin=m/1000*60/edge.freeKmh;
@@ -2535,13 +2542,27 @@ function createLegacyTrafficScenario(data){
   }
   // Scenario assumptions for speed (mainline/ramp) and service headways.
   const climates=new Map([["dry",[120,75,1]],["rain",[95,60,.88]],
-    ["snow",[70,45,.72]],["heavySnow",[45,30,.52]]]);
-  let weatherFactor=1;
+    ["snow",[70,45,.87]],["heavySnow",[45,30,.76]]]);
+  let weatherFactor=1,snowLevel=0,transition=null;
+  function advanceWeather(dt){
+    if(!transition)return;
+    const t=transition;
+    t.time=Math.min(300,t.time+dt);
+    const x=t.time/300,blend=x*x*(3-2*x);
+    const value=i=>t.start[i]+(t.end[i]-t.start[i])*blend;
+    weatherFactor=value(2);snowLevel=value(3);
+    const main=value(0),ramp=value(1);
+    for(const edge of edges)edge.freeKmh=edge.kind==="ramp"?ramp:main;
+    if(t.time===300)transition=null;
+  }
   function setWeather(key){
     if(!climates.has(key))throw Error("Unbekanntes Wetter");
     const [main,ramp,factor]=climates.get(key);
-    weatherFactor=factor;
-    for(const edge of edges)edge.freeKmh=edge.kind==="ramp"?ramp:main;
+    const level=key==="heavySnow"?1:key==="snow"?.5:0;
+    transition={start:[edges.find(e=>e.kind==="mainline")?.freeKmh??120,
+      edges.find(e=>e.kind==="ramp")?.freeKmh??75,weatherFactor,snowLevel],
+      end:[main,ramp,factor,level],time:0};
+    if(!elapsed||(!level&&!snowLevel))advanceWeather(300);
     recomputeSpeeds();
   }
   function setDemandPercent(pct){
@@ -5373,6 +5394,7 @@ function createLegacyTrafficScenario(data){
   }
   function step(dt=5,refreshSpeeds=true){
     if(!finite(dt)||dt<=0||dt>15)throw Error("Ungültiger Simulationstakt");
+    advanceWeather(dt);
     updateEffects();
     buildDetourPlans();
     const anyClosureActive=[...activeEffects.values()].some(items=>
@@ -5475,6 +5497,10 @@ function createLegacyTrafficScenario(data){
         // The downstream supply already enforces the congested branch of
         // the fundamental diagram. A second density-to-speed collapse
         // throttled a dense queue even when a gap opened ahead.
+        if(snowLevel&&edge.kind==="mainline"){
+          // More headway and cautious following as the stream thickens.
+          permitted*=1-.33*snowLevel*clamp01((density-.09)/.22);
+        }
         const targetSpeed=permitted*state.speedFactor*(1-.18*clamp01((density-.45)/.55));
         const moving=Math.min(1,Math.min(permitted,Math.max(targetSpeed,edge.desiredKmh[k]))/3.6*dt/edge.gridLength);
         // Block receiving at the first closure cell, but let already-present
