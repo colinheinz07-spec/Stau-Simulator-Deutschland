@@ -3314,6 +3314,57 @@ function createLegacyTrafficScenario(data){
       return measuredDelayAhead(road,offset,Infinity);
     return 0;
   }
+  // An inferred surface route is not a mapped regional bypass.
+  // Keep the downstream motorway decision when it provides a shorter
+  // public leg to the same return. Short local trips and signed routes
+  // remain available, including when a queue passes a junction.
+  const exitCostMemo=new Map();
+  function competitiveExit(road,offset,plan,origin,atOrigin=false){
+    if(!plan||plan.kind==="closure")return true;
+    const target=edges[plan.reentry];
+    const key=[road.index,Math.round(offset*100),origin.index,plan.reentry,atOrigin,plan.causeEdgeId,plan.causeOffsetM].join(":");
+    if(exitCostMemo.has(key))return exitCostMemo.get(key);
+    const outside=estimatedOutsideSeconds(origin,target,atOrigin)/60;
+    let keep=true;
+    if(outside>=45&&!signedMatch(origin,target,atOrigin)){
+      // On a feeder the next decision may be on the receiving motorway.
+      // Include the current fork when comparing its two motorway arms.
+      const cause=byId.get(plan.causeEdgeId);
+      const checkFork=(from,turn)=>{
+        if(!keep)return false;
+        if(from.id===plan.causeEdgeId&&turn.fromM>plan.causeOffsetM)return false;
+        const options=dynamicTransferChoices.get(from.index+":"+turn.fromCell);
+        if(!options||blockedMovement(from,turn))return;
+        for(const c of options){
+          if(c.good!==turn||c.from.ref!==byId.get(c.causeEdgeId)?.ref)continue;
+          const terminal=edges[c.plan.terminal];
+          const next=estimatedOutsideSeconds(terminal,target)/60;
+          if(next>=outside||terminal===origin)continue;
+          // Do not turn a remote queue into an unverified cross-region
+          // shortcut. A local return or verified motorway route may still win.
+          if(next<45||corridorMinutes(road,offset,from,turn.fromM)+next<outside){
+            keep=false;return false;
+          }
+        }
+      };
+      routeForks(road,offset+.06,checkFork);
+      if(keep&&cause?.kind==="mainline"&&cause.ref!==road.ref){
+        routeForks(road,offset,(from,turn)=>{
+          if(!keep)return false;
+          const branch=edges[turn.to];
+          if(blockedMovement(from,turn)||localTerminal(branch))return;
+          const arrivals=branch.kind==="mainline"?[{road:branch,metre:turn.toM}]:
+            rampMainlineArrivals(branch,(r,t)=>!blockedMovement(r,t));
+          for(const a of arrivals){
+            if(a.road.ref!==cause.ref||directedCorridorIds.get(a.road.index)!==directedCorridorIds.get(cause.index))continue;
+            routeForks(a.road,a.metre,checkFork);
+            if(!keep)return false;
+          }
+        });
+      }
+    }
+    exitCostMemo.set(key,keep);return keep;
+  }
   const exitChoiceCache=new Map();let exitChoiceStamp="";
   function exitChoiceShare(road,link,plan){
     if(!plan)return unplannedExitShare(road,link.fromM);
@@ -3321,6 +3372,9 @@ function createLegacyTrafficScenario(data){
     if(exitChoiceStamp!==stamp){exitChoiceCache.clear();exitChoiceStamp=stamp;}
     const key=road.id+":"+link.fromM+":"+link.to+":"+plan.closureId;
     if(exitChoiceCache.has(key))return exitChoiceCache.get(key);
+    if(!competitiveExit(road,link.fromM,plan,edges[plan.terminal])){
+      exitChoiceCache.set(key,0);return 0;
+    }
     const cause=byId.get(plan.causeEdgeId);
     const same=cause?.kind==="mainline"&&cause.ref===road.ref&&
       directedCorridorIds.get(cause.index)===directedCorridorIds.get(road.index);
@@ -4264,6 +4318,7 @@ function createLegacyTrafficScenario(data){
     // A verified cross-motorway return with a positive route choice must
     // retain its destination cohort instead of disappearing at the boundary.
     if(!localTerminal(edges[link.to])||!isUsableEscape(edge,link))return 0;
+    if(plan&&!competitiveExit(edge,link.fromM,plan,edges[plan.terminal]))return 0;
     if(plan&&exitChoiceShare(edge,link,plan)>0){
       const cause=byId.get(plan.causeEdgeId);
       // A competing feeder plan can become visible when queues join.
@@ -4506,7 +4561,7 @@ function createLegacyTrafficScenario(data){
     const key=exposureEpoch+":"+obstacles.map(x=>x.spec.id+":"+x.spans.map(s=>
       s.edgeId+":"+Math.round(s.fromM)+":"+Math.round(s.toM)).join(",")).join("|");
     if(key===detourPlansKey)return;
-    detourPlansKey=key;exitDetours.clear();fallbackExits.clear();fallbackTransfers.clear();dynamicTransferChoices.clear();motorwayAlternatives.clear();
+    detourPlansKey=key;exitCostMemo.clear();exitChoiceCache.clear();exitDetours.clear();fallbackExits.clear();fallbackTransfers.clear();dynamicTransferChoices.clear();motorwayAlternatives.clear();
     designatedApproach.clear();designatedTransfers.clear();localSourceDetours.clear();transferFallbackByApproach.clear();
     localSourceCandidates.clear();localSourceChoiceCache.clear();
     wideSourceOptions.clear();wideRoutesByEvent.clear();wideDecisionCache.clear();wideDecisionStamp="";
@@ -5101,6 +5156,7 @@ function createLegacyTrafficScenario(data){
         ownCarriagewayShare(arrival.road,arrival.metre,plan));
       const entries=plan.entries.map(e=>({...e,durationS:estimatedOutsideSeconds(source,edges[e.reentry],true)}));
       const durationS=entries.reduce((n,e)=>n+e.weight*e.durationS,0);
+      if(!willingness||!competitiveExit(arrival.road,arrival.metre,plan,source,true))continue;
       if(willingness>0&&(plan.kind==="closure"||ownCarriagewayShare(arrival.road,arrival.metre,plan)>0||
         durationS/60+returnWaitMinutes(plan.reentry)+5<observed)){
         const affected=plan.kind==="closure"?
@@ -5119,6 +5175,7 @@ function createLegacyTrafficScenario(data){
     const arrivals=rampMainlineArrivals(source,(a,b)=>!blockedMovement(a,b));
     const entryShare=entranceDiversionShare(source);
     if(entryShare>(result?.fraction??0)){
+      let rejected=false;
       // Prefer a real bypass from this junction whose obstacle is still
       // ahead of the entry. Never select an opposite-direction return.
       let best=result?.plan&&arrivals.every(a=>diversionShare(observedPlanDelay(a.road,a.metre,result.plan))>0)?
@@ -5128,11 +5185,12 @@ function createLegacyTrafficScenario(data){
         if(!arrivals.every(a=>diversionShare(observedPlanDelay(a.road,a.metre,plan))>0))continue;
         const entries=plan.entries.map(e=>({...e,durationS:estimatedOutsideSeconds(source,edges[e.reentry],true)}));
         const durationS=entries.reduce((n,e)=>n+e.weight*e.durationS,0);
+        if(!arrivals.every(a=>competitiveExit(a.road,a.metre,plan,source,true))){rejected=true;continue;}
         if(!best||durationS<best.durationS)best={...plan,entries,durationS};
       }
       // The entry is a public-road origin. Drivers choosing not to enter
       // are accounted as external journeys even when no return is mapped.
-      result={plan:best,fraction:entryShare};
+      if(best||!rejected)result={plan:best,fraction:entryShare};
     }
     localSourceChoiceCache.set(source.index,result);return result;
   }
@@ -5244,6 +5302,7 @@ function createLegacyTrafficScenario(data){
     let best=null;
     for(const option of choices){
       const {bad,good,plan,causeEdgeId}=option;
+      if(!competitiveExit(edge,bad.fromM,plan,edges[plan.terminal]))continue;
       if(blockedMovement(edge,good))continue;
       const affected=options.find(o=>o.to===bad.to&&o.toCell===bad.toCell);
       const alternative=options.find(o=>o.to===good.to&&o.toCell===good.toCell);

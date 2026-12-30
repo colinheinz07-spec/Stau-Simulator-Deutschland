@@ -110,3 +110,29 @@ test('Raunheim Richtung Köln – A5, A648 und A66 vor einer weiträumigen Ortsu
   assert.ok(s.detourRouteAccounting().some(r=>r.terminalEdgeId===path.targetEdgeId&&r.assigned>0&&Math.abs(r.residual)<1e-6));
   assert.ok(!s.totals().detourFlows.some(([label])=>/Frankfurt-Süd|Offenbach/.test(label)));
 });
+
+test('Langer Unfall vor Niedernhausen – keine geschätzte Überlandroute ab Frankfurt-Süd oder Offenbach',()=>{
+  const w={};
+  for(const file of ['data/bast-profiles','traffic-reference','legacy-geometry','offline-traffic'])
+    new Function('window',readFileSync('web/'+file+'.js','utf8'))(w);
+  const data=w.STAU_LEGACY_GEOMETRY;
+  data.roads=data.roads.filter(r=>r[4][0][1]>8.25);
+  const s=w.createLegacyTrafficScenario(data);
+  s.setSimulationStart(Date.parse('2026-12-30T12:17:00+01:00'));
+  s.warmStart();
+  s.setEvent({id:'c',edgeId:'A3-25214529',offsetM:20,kind:'accident',lengthM:100,
+    closedLanes:[0,1,2],speedKmh:0,shoulder:'normal',hasShoulder:false});
+  let wallau=false;
+  for(let minute=1;minute<=160;minute++){
+    s.advance(12);
+    if(minute%5)continue;
+    const {detourFlows,conservationResidual}=s.totals();
+    assert.ok(Math.abs(conservationResidual)<1e-6);
+    for(const [route,n] of detourFlows){
+      if(/Wallau.*Niedernhausen/.test(route)&&n>1)wallau=true;
+      if(/(Frankfurt-Süd|Offenbach).*→ A3 .*?(Idstein|Niedernhausen)/.test(route))
+        assert.ok(n<1e-6,minute+' min '+route+' '+n);
+    }
+  }
+  assert.ok(wallau);
+});
